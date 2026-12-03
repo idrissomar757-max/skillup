@@ -101,8 +101,9 @@ export function parseStudioJson(rawText) {
         // Repli géré ci-dessous
       }
     }
-    const err = new Error('EMPTY_RESPONSE')
-    err.code = 'EMPTY_RESPONSE'
+    // Le modèle a répondu, mais pas avec un JSON exploitable (différent d'une réponse vide)
+    const err = new Error('INVALID_RESPONSE')
+    err.code = 'INVALID_RESPONSE'
     throw err
   }
 }
@@ -132,25 +133,27 @@ function waitWithAbort(delayMs, signal) {
   })
 }
 
-// Modèles tentés successivement lors d'un pic temporaire 5xx (Plan 1 B8 & Plan 3)
-export const RETRY_MODELS = [AI_MODEL, AI_MODEL, AI_MODEL]
+// Nombre maximal d'essais sur un pic temporaire 5xx (1 essai + 1 nouvelle tentative)
+const MAX_ATTEMPTS = 2
 
-// Appelle Gemini avec nouvelle tentative courte (backoff) sur pic temporaire 503/5xx
+// Appelle Gemini avec une seule nouvelle tentative courte sur pic 5xx.
+// Les essais partagent le même budget de temps (timeoutMs) : l'attente totale
+// ne dépasse donc jamais le délai maximal prévu (30 s, section 8.4.1).
 async function postGenerateContentWithRetry(payload, apiKey, signal, timeoutMs) {
-  const attempts = RETRY_MODELS.filter(Boolean)
+  const deadline = Date.now() + timeoutMs
 
   let lastError = null
-  for (let step = 0; step < attempts.length; step += 1) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) {
       throw lastError || new axios.CanceledError('CANCELED')
     }
-    const modelName = attempts[step]
+    const remainingMs = deadline - Date.now()
     try {
-      return await aiApi.post(`/models/${modelName}:generateContent`, payload, {
+      return await aiApi.post(`/models/${AI_MODEL}:generateContent`, payload, {
         headers: {
           'x-goog-api-key': apiKey.trim(),
         },
-        timeout: timeoutMs,
+        timeout: Math.max(remainingMs, 1000),
         signal,
       })
     } catch (err) {
@@ -160,10 +163,12 @@ async function postGenerateContentWithRetry(payload, apiKey, signal, timeoutMs) 
       }
       const status = err?.response?.status
       const isTransient = status === 500 || status === 502 || status === 503 || status === 504
-      if (!isTransient || step === attempts.length - 1) {
+      const retryDelayMs = 1000
+      // Pas de nouvelle tentative si l'erreur est définitive ou s'il ne reste pas assez de temps
+      if (!isTransient || attempt === MAX_ATTEMPTS || deadline - Date.now() < retryDelayMs + 5000) {
         throw err
       }
-      await waitWithAbort(800 * (step + 1), signal)
+      await waitWithAbort(retryDelayMs, signal)
     }
   }
 
@@ -385,8 +390,28 @@ export function getAIErrorMessage(error) {
     return "L'assistant n'a pas pu répondre à cette question. Essayez de la reformuler."
   }
 
+  if (error?.code === 'INVALID_RESPONSE') {
+    return 'La réponse générée est incomplète ou mal formée. Relancez la génération.'
+  }
+
   const status = error?.response?.status
   if (status === 400 || status === 403) {
+    // Gemini précise la cause dans error.status (et error.details[].reason)
+    const apiError = error?.response?.data?.error
+    const apiStatus = apiError?.status
+    const isKeyProblem =
+      status === 403 ||
+      apiStatus === 'PERMISSION_DENIED' ||
+      apiStatus === 'UNAUTHENTICATED' ||
+      (Array.isArray(apiError?.details) &&
+        apiError.details.some((detail) => detail?.reason === 'API_KEY_INVALID'))
+
+    if (!isKeyProblem && apiStatus === 'FAILED_PRECONDITION') {
+      return "L'API Gemini n'est pas disponible pour ce compte ou cette région."
+    }
+    if (!isKeyProblem && apiStatus === 'INVALID_ARGUMENT') {
+      return 'La demande envoyée est invalide (texte ou fichier trop long ?). Essayez de la raccourcir.'
+    }
     return 'Clé API invalide. Vérifiez votre configuration.'
   }
 

@@ -62,10 +62,26 @@ function translateTree(node, language, skipTranslation = false) {
 }
 
 // Traduit les libellés JSX d’un composant sans modifier les données utilisateur.
+//
+// Fonctionnement : le composant est appelé comme une fonction de rendu, Component(props),
+// pour récupérer son arbre JSX et en traduire les textes avant de le rendre.
+// Ses hooks s’exécutent donc dans LocalizedComponent. C’est valable ici, car le composant
+// enveloppé ne change jamais et ses hooks sont donc appelés toujours dans le même ordre.
+// Limites assumées :
+// - seuls les textes écrits dans le JSX du composant sont traduits (pas ceux de ses enfants,
+//   qui doivent être enveloppés eux aussi) ;
+// - le composant doit être une fonction simple (pas memo, forwardRef ni classe) ;
+//   sinon, il est rendu normalement, sans traduction.
 export function withLocalization(Component) {
+  if (typeof Component !== 'function' || Component.prototype?.isReactComponent) {
+    return Component
+  }
+
   function LocalizedComponent(props) {
     const { language } = useLanguage()
-    return translateTree(Component(props), language)
+    const tree = Component(props)
+    // En français (langue source), aucun texte n’est à traduire
+    return language === 'fr' ? tree : translateTree(tree, language)
   }
 
   LocalizedComponent.displayName = `Localized(${Component.displayName || Component.name || 'Component'})`

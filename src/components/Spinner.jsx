@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 // Indicateur de chargement (role="status" pour les lecteurs d'écran)
 // Props facultatives : message, subtitle, variant ('spinner' | 'dots')
 function Spinner({ message, subtitle, variant = 'spinner' }) {

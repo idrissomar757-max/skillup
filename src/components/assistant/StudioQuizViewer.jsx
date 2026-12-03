@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']

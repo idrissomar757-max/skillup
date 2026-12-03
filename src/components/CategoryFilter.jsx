@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { DOMAINS } from '../utils/constants.js'
 
 // Liste déroulante contrôlée (<select>) pour filtrer par domaine (Module 1, section 8.1.2).

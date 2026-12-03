@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 // Barre de progression des tâches (Module 3, Option A, section 9.2 accent orange)
 // Props : terminees, total, pourcentage
 function ProgressBar({ terminees, total, pourcentage }) {

@@ -1,4 +1,4 @@
-﻿import { withLocalization } from './i18n/withLocalization.jsx'
+import { withLocalization } from './i18n/withLocalization.jsx'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'

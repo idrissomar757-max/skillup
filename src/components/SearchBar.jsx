@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useRef } from 'react'
 // Formulaire de recherche contrôlé en pilule de verre (Module 1, charte section 9.4).
 // Props : value (texte saisi), onChange (reçoit le nouveau texte),

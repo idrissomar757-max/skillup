@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'

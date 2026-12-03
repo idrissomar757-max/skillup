@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 // Affichage d'un état vide : carte verre (ou bloc intégré) + badge icône 84×84 px + titre + message (+ CTA)
 // Props : message, title (facultatif), icon (classe bootstrap-icons), embedded (booléen), children (facultatif)
 function EmptyState({ title, message, icon = 'bi-inbox', embedded = false, children }) {

@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useId } from 'react'
 
 // Logo officiel SkillUp : squircle verre + 3 barres montantes + point orange ember

@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { Link } from 'react-router-dom'
 
 // Carte statistique .glass pour l'Accueil (Module 5, section 9.4 : grands chiffres blancs tabular-nums)

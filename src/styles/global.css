@@ -1,8 +1,8 @@
-﻿/* Charte graphique SkillUp v4 â€” Â« Orange Â· verre sombre Â» (cahier des charges, section 9) */
-/* AlignÃ©e sur SkillUp Brand Identity & SkillUp â€” Ã‰crans (thÃ¨me sombre uniquement). */
+/* Charte graphique SkillUp v4 — « Orange · verre sombre » (cahier des charges, section 9) */
+/* Alignée sur SkillUp Brand Identity & SkillUp — Écrans (thème sombre uniquement). */
 
 :root {
-  /* Couleurs imposÃ©es (section 9.2 + Design System) */
+  /* Couleurs imposées (section 9.2 + Design System) */
   --canvas: #07080a;
   --canvas-rgb: 7, 8, 10;
   --surface-rgb: 12, 13, 16;
@@ -22,7 +22,7 @@
   --amber: #ffc970;
   --error-ink: #ff9a5e;
 
-  /* Tokens matÃ©riau verre & mouvement (sections 9.3 et 9.7) */
+  /* Tokens matériau verre & mouvement (sections 9.3 et 9.7) */
   --glass-bg: rgba(var(--surface-rgb), 0.58);
   --glass-inner-bg: rgba(var(--surface-rgb), 0.28);
   --glass-border: rgba(var(--theme-tint-rgb), 0.13);
@@ -318,7 +318,7 @@ body {
   }
 }
 
-/* Motif dÃ©coratif Â« Marches Â» en coin haut-droit (masque radial, â‰¥ 1200 px, jamais sous le texte) */
+/* Motif décoratif « Marches » en coin haut-droit (masque radial, ≥ 1200 px, jamais sous le texte) */
 .brand-pattern {
   display: none;
   color: #f4f5f7;
@@ -353,7 +353,7 @@ body {
   }
 }
 
-/* Grain trÃ¨s lÃ©ger pour adoucir les dÃ©gradÃ©s sur fond sombre */
+/* Grain très léger pour adoucir les dégradés sur fond sombre */
 .page-noise {
   position: fixed;
   inset: 0;
@@ -386,7 +386,7 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Utilitaire flex absent de Bootstrap 5 : indispensable pour Ã©viter les dÃ©bordements horizontaux */
+/* Utilitaire flex absent de Bootstrap 5 : indispensable pour éviter les débordements horizontaux */
 .min-w-0 {
   min-width: 0;
 }
@@ -444,7 +444,7 @@ body {
   box-shadow: 0 0 0 2px var(--canvas), 0 0 0 6px var(--accent-500);
 }
 
-/* MatÃ©riau verre niveau 1 (.glass) : SANS backdrop-filter pour les cartes (performance Â§9.3) */
+/* Matériau verre niveau 1 (.glass) : SANS backdrop-filter pour les cartes (performance §9.3) */
 .glass {
   background:
     linear-gradient(160deg, rgba(var(--theme-tint-rgb), 0.1) 0%, rgba(var(--theme-tint-rgb), 0.03) 100%),
@@ -455,7 +455,7 @@ body {
   color: var(--text);
 }
 
-/* MatÃ©riau verre niveau 0 (.glass-inner) : sous-surfaces imbriquÃ©es (rangÃ©es, pilules, mÃ©ta-cartes) */
+/* Matériau verre niveau 0 (.glass-inner) : sous-surfaces imbriquées (rangées, pilules, méta-cartes) */
 .glass-inner {
   background:
     linear-gradient(180deg, rgba(var(--theme-tint-rgb), 0.05) 0%, rgba(var(--theme-tint-rgb), 0.025) 100%),
@@ -474,7 +474,7 @@ body {
   transform: translateY(-3px);
 }
 
-/* MatÃ©riau verre niveau 2 (.glass--float) : flou rÃ©servÃ© UNIQUEMENT Ã  la navbar et Ã  la barre mobile (Â§9.3) */
+/* Matériau verre niveau 2 (.glass--float) : flou réservé UNIQUEMENT à la navbar et à la barre mobile (§9.3) */
 .glass--float {
   background:
     linear-gradient(160deg, rgba(var(--theme-tint-rgb), 0.12) 0%, rgba(var(--theme-tint-rgb), 0.04) 100%),
@@ -485,7 +485,7 @@ body {
   -webkit-backdrop-filter: blur(24px) saturate(150%);
 }
 
-/* Navbar persistante : logo officiel Ã  gauche, pilule centrÃ©e sur desktop (section 9.4) */
+/* Navbar persistante : logo officiel à gauche, pilule centrée sur desktop (section 9.4) */
 .navbar-wrap {
   position: sticky;
   top: 0;
@@ -540,7 +540,7 @@ body {
   vertical-align: baseline;
 }
 
-/* Pilule flottante centrÃ©e sur desktop (â‰¥ 992 px) */
+/* Pilule flottante centrée sur desktop (≥ 992 px) */
 .navbar-pill-nav {
   display: inline-flex;
   align-items: center;
@@ -721,7 +721,7 @@ body {
   transform: rotate(-8deg);
 }
 
-/* Bouton burger sur tablette (576â€“991 px) */
+/* Bouton burger sur tablette (576–991 px) */
 .navbar-burger-btn {
   border: 1px solid var(--glass-border);
   border-radius: 14px;
@@ -866,7 +866,7 @@ html[dir='rtl'] .bi-chevron-right {
   transform: scaleX(-1);
 }
 
-/* Boutons pilules SkillUp (section 9.4 & SkillUp â€” Ã‰crans) */
+/* Boutons pilules SkillUp (section 9.4 & SkillUp — Écrans) */
 .btn-skillup,
 .btn-glass,
 .btn-snow {
@@ -933,7 +933,7 @@ html[dir='rtl'] .bi-chevron-right {
   border-color: var(--glass-border-hover);
 }
 
-/* Bouton blanc Â« quitter la page Â» : Explorer les ressources, Retour */
+/* Bouton blanc « quitter la page » : Explorer les ressources, Retour */
 .btn-snow {
   background-color: var(--snow);
   color: var(--ink-900);
@@ -967,7 +967,7 @@ html[dir='rtl'] .bi-chevron-right {
   opacity: 0.92;
 }
 
-/* Bouton favori : version icÃ´ne ronde (cartes) et version pilule avec libellÃ© (DÃ©tail) */
+/* Bouton favori : version icône ronde (cartes) et version pilule avec libellé (Détail) */
 .btn-fav {
   display: inline-flex;
   align-items: center;
@@ -1014,7 +1014,7 @@ html[dir='rtl'] .bi-chevron-right {
   color: var(--accent-500);
 }
 
-/* Bouton corbeille des tÃ¢ches (cohÃ©rent avec la charte orange, jamais de rouge) */
+/* Bouton corbeille des tâches (cohérent avec la charte orange, jamais de rouge) */
 .btn-trash {
   display: inline-flex;
   align-items: center;
@@ -1120,7 +1120,7 @@ select.skillup-input::picker-icon {
   box-shadow: none;
 }
 
-/* Masque la croix native Chromium/Safari sur type="search" (remplacÃ©e par .search-clear-btn) */
+/* Masque la croix native Chromium/Safari sur type="search" (remplacée par .search-clear-btn) */
 .search-pill-input::-webkit-search-cancel-button,
 .search-pill-input::-webkit-search-decoration,
 .home-quick-input::-webkit-search-cancel-button,
@@ -1331,7 +1331,7 @@ input[type='date'].skillup-date-input::-webkit-calendar-picker-indicator {
   color: var(--error-ink);
 }
 
-/* Badges de catÃ©gorie et de statut (section 9.2 & Brand Identity WCAG) */
+/* Badges de catégorie et de statut (section 9.2 & Brand Identity WCAG) */
 .badge-categorie {
   display: inline-flex;
   align-items: center;
@@ -1422,7 +1422,7 @@ a.badge-categorie:hover {
   line-height: 1.25;
 }
 
-/* Carte ressource horizontale : couverture Ã  gauche (section 9.4 & ecrans_04) */
+/* Carte ressource horizontale : couverture à gauche (section 9.4 & ecrans_04) */
 .resource-card {
   display: flex;
   gap: 0.95rem;
@@ -1460,7 +1460,7 @@ a.badge-categorie:hover {
   opacity: 1;
 }
 
-/* Couverture stylisÃ©e de remplacement (Brand Identity â€” nature morte d'Ã©tude) */
+/* Couverture stylisée de remplacement (Brand Identity — nature morte d'étude) */
 .book-cover-fallback {
   position: relative;
   width: 100%;
@@ -1570,7 +1570,7 @@ a.badge-categorie:hover {
   color: var(--accent-text);
 }
 
-/* DÃ©tail d'une ressource : halo derriÃ¨re la couverture & bloc manquant (ecrans_06 & 07) */
+/* Détail d'une ressource : halo derrière la couverture & bloc manquant (ecrans_06 & 07) */
 .detail-cover-stage {
   position: relative;
   display: inline-flex;
@@ -1663,7 +1663,7 @@ a.badge-categorie:hover {
   color: var(--accent-ink);
 }
 
-/* Case Ã  cocher des tÃ¢ches (section 9.4 & ecrans_09/10) */
+/* Case à cocher des tâches (section 9.4 & ecrans_09/10) */
 .task-check-wrap {
   display: inline-flex;
   align-items: center;
@@ -1709,7 +1709,7 @@ a.badge-categorie:hover {
   transform: rotate(45deg);
 }
 
-/* Ã‰lÃ©ment individuel de la liste des tÃ¢ches (Module 3) */
+/* Élément individuel de la liste des tâches (Module 3) */
 .task-row-item {
   max-width: 100%;
   overflow: hidden;
@@ -1728,7 +1728,7 @@ a.badge-categorie:hover {
   white-space: pre-wrap;
 }
 
-/* Filtres segmentÃ©s des tÃ¢ches (.g0 pill, ecrans_09 & 10) */
+/* Filtres segmentés des tâches (.g0 pill, ecrans_09 & 10) */
 .filter-pills {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1763,7 +1763,7 @@ a.badge-categorie:hover {
   font-weight: 700;
 }
 
-/* Barre de progression Bootstrap avec dÃ©gradÃ© orange (ecrans_09 & section 9.2) */
+/* Barre de progression Bootstrap avec dégradé orange (ecrans_09 & section 9.2) */
 .skillup-progress {
   --bs-progress-height: 10px;
   --bs-progress-bg: rgba(var(--theme-tint-rgb), 0.08);
@@ -1780,7 +1780,7 @@ a.badge-categorie:hover {
   transition: width var(--dur-slow) var(--ease-skillup);
 }
 
-/* Barre segmentÃ©e bicolore (Accueil â€” RÃ©partition des tÃ¢ches, ecrans_03) */
+/* Barre segmentée bicolore (Accueil — Répartition des tâches, ecrans_03) */
 .segmented-bar {
   display: flex;
   height: 10px;
@@ -1810,7 +1810,7 @@ a.badge-categorie:hover {
   flex-shrink: 0;
 }
 
-/* Ã‰tat vide & badge d'icÃ´ne 84Ã—84 px (ecrans_05, 07, 12, 13) */
+/* État vide & badge d'icône 84×84 px (ecrans_05, 07, 12, 13) */
 .empty-state-badge {
   width: 84px;
   height: 84px;
@@ -1883,7 +1883,7 @@ a.badge-categorie:hover {
   font-weight: 600;
 }
 
-/* Bandeau d'avertissement stockage local saturÃ© ou bloquÃ© (orange uniquement, aucun rouge) */
+/* Bandeau d'avertissement stockage local saturé ou bloqué (orange uniquement, aucun rouge) */
 .storage-warning-banner {
   display: flex;
   align-items: center;
@@ -1962,7 +1962,7 @@ a.badge-categorie:hover {
   background-color: var(--accent-500);
 }
 
-/* Assistant IA : espace conversationnel avec barre latÃ©rale d'historique (charte verre sombre Â§9) */
+/* Assistant IA : espace conversationnel avec barre latérale d'historique (charte verre sombre §9) */
 .assistant-workspace {
   display: flex;
   gap: 1rem;
@@ -1973,7 +1973,7 @@ a.badge-categorie:hover {
   position: relative;
 }
 
-/* Barre latÃ©rale gauche : nouvelle discussion, projets, outils IA, aide-mÃ©moire et historique */
+/* Barre latérale gauche : nouvelle discussion, projets, outils IA, aide-mémoire et historique */
 .assistant-sidebar {
   width: 268px;
   flex-shrink: 0;
@@ -2154,7 +2154,7 @@ a.badge-categorie:hover {
   color: var(--accent-text);
 }
 
-/* Section Outils IA activables dans la barre latÃ©rale */
+/* Section Outils IA activables dans la barre latérale */
 .assistant-collapse-header {
   display: flex;
   align-items: center;
@@ -2234,7 +2234,7 @@ a.badge-categorie:hover {
   background-color: var(--ink-900);
 }
 
-/* Aide-mÃ©moire des tags "/" et recherche dans l'historique */
+/* Aide-mémoire des tags "/" et recherche dans l'historique */
 .assistant-tags-ref {
   display: flex;
   flex-wrap: wrap;
@@ -2449,7 +2449,7 @@ a.badge-categorie:hover {
   flex-shrink: 0;
 }
 
-/* Fil de conversation dÃ©filant avec scrollbar invisible */
+/* Fil de conversation défilant avec scrollbar invisible */
 .assistant-thread {
   flex: 1 1 auto;
   min-height: 0;
@@ -2469,7 +2469,7 @@ a.badge-categorie:hover {
   justify-content: center;
 }
 
-/* Ã‰cran d'accueil centrÃ© inspirÃ© de la maquette SETO en charte SkillUp orange sombre */
+/* Écran d'accueil centré inspiré de la maquette SETO en charte SkillUp orange sombre */
 .assistant-welcome {
   display: flex;
   flex-direction: column;
@@ -2628,7 +2628,7 @@ a.badge-categorie:hover {
   max-width: min(92%, 760px);
 }
 
-/* Loader vectoriel de rÃ©flexion sans fond (inspirÃ© d'Antigravity Ã— SkillUp) */
+/* Loader vectoriel de réflexion sans fond (inspiré d'Antigravity × SkillUp) */
 .assistant-thinking-loader {
   display: inline-flex;
   align-items: center;
@@ -2820,14 +2820,14 @@ a.badge-categorie:hover {
   }
 }
 
-/* BoÃ®te de message unifiÃ©e .glass (saisie, tags "/", fichier, micro, bouton orange) */
+/* Boîte de message unifiée .glass (saisie, tags "/", fichier, micro, bouton orange) */
 .assistant-composer-wrap {
   position: relative;
   flex-shrink: 0;
   padding-top: 0.65rem;
 }
 
-/* Petite liste contextuelle des tags ouverte dÃ¨s la saisie de "/" */
+/* Petite liste contextuelle des tags ouverte dès la saisie de "/" */
 .assistant-tag-menu {
   position: absolute;
   left: 0;
@@ -3062,7 +3062,7 @@ a.badge-categorie:hover {
   border-color: var(--accent-text);
 }
 
-/* Responsive barre latÃ©rale en tiroir (< 992 px) et mobile (< 576 px) */
+/* Responsive barre latérale en tiroir (< 992 px) et mobile (< 576 px) */
 @media (max-width: 991.98px) {
   .assistant-sidebar {
     position: fixed;
@@ -3129,7 +3129,7 @@ a.badge-categorie:hover {
   color: var(--text);
 }
 
-/* Barre supÃ©rieure de l'assistant & bouton Studio */
+/* Barre supérieure de l'assistant & bouton Studio */
 .assistant-topbar {
   display: flex;
   align-items: center;
@@ -3157,7 +3157,7 @@ a.badge-categorie:hover {
   color: var(--accent-500);
 }
 
-/* Panneau Studio pÃ©dagogique (faÃ§on NotebookLM, verre sombre orange SkillUp) */
+/* Panneau Studio pédagogique (façon NotebookLM, verre sombre orange SkillUp) */
 .studio-panel {
   display: none;
   flex-direction: column;
@@ -3355,7 +3355,7 @@ a.badge-categorie:hover {
   color: var(--text);
 }
 
-/* Progression et badges partagÃ©s des visionneuses Studio */
+/* Progression et badges partagés des visionneuses Studio */
 .studio-score-pill {
   display: inline-flex;
   align-items: center;
@@ -4179,7 +4179,7 @@ a.badge-categorie:hover {
   border-top: 1px solid var(--glass-inner-border);
 }
 
-/* Visionneuse Image / Visuel pÃ©dagogique (Studio & bulles de chat) */
+/* Visionneuse Image / Visuel pédagogique (Studio & bulles de chat) */
 .studio-image-frame,
 .chat-image-frame {
   width: 100%;
@@ -4235,7 +4235,7 @@ a.badge-categorie:hover {
   }
 }
 
-/* Accueil : pilule prochaine Ã©chÃ©ance, barre rapide, rangÃ©es, anneau SVG et grille des favoris (ecrans_03) */
+/* Accueil : pilule prochaine échéance, barre rapide, rangées, anneau SVG et grille des favoris (ecrans_03) */
 .next-deadline-pill {
   display: inline-flex;
   flex-wrap: wrap;
@@ -4285,7 +4285,7 @@ a.badge-categorie:hover {
   white-space: nowrap;
 }
 
-/* Barre d'accÃ¨s rapide au catalogue sur l'Accueil */
+/* Barre d'accès rapide au catalogue sur l'Accueil */
 .home-quick-bar {
   display: flex;
   flex-wrap: wrap;
@@ -4410,7 +4410,7 @@ a.badge-categorie:hover {
   transition: width var(--dur-slow) var(--ease-skillup);
 }
 
-/* Badges d'urgence additionnels (en retard & Ã©chÃ©ance lointaine) */
+/* Badges d'urgence additionnels (en retard & échéance lointaine) */
 .badge-en-retard {
   display: inline-flex;
   align-items: center;
@@ -4439,7 +4439,7 @@ a.badge-categorie:hover {
   line-height: 1.2;
 }
 
-/* Ã‰tats vides internes de l'Accueil */
+/* États vides internes de l'Accueil */
 .home-empty-box {
   display: flex;
   flex-direction: column;
@@ -4589,7 +4589,7 @@ a.badge-categorie:hover {
   background-color: var(--mint);
 }
 
-/* Grille adaptative des derniers favoris (1, 2 ou 3 Ã©lÃ©ments) */
+/* Grille adaptative des derniers favoris (1, 2 ou 3 éléments) */
 .home-fav-grid,
 .home-fav-grid.is-count-3,
 .home-fav-grid--count-3 {
@@ -4656,7 +4656,7 @@ a.badge-categorie:hover {
   overflow: hidden;
 }
 
-/* Bloc Assistant IA connectÃ© en bas de la 3e colonne Bento */
+/* Bloc Assistant IA connecté en bas de la 3e colonne Bento */
 .home-assistant-box {
   padding: 0.35rem;
   border-radius: 18px;
@@ -4742,7 +4742,7 @@ a.badge-categorie:hover {
   flex-shrink: 0;
 }
 
-/* Carte CTA en pointillÃ©s en bas des Favoris (ecrans_08) */
+/* Carte CTA en pointillés en bas des Favoris (ecrans_08) */
 .favorites-more-card {
   display: flex;
   flex-wrap: wrap;
@@ -4756,14 +4756,14 @@ a.badge-categorie:hover {
 }
 
 /* ==========================================================================
-   Accueil Immersif v5 : Hero Split Learnify Ã— Gcore, Rail de chapitres,
-   Carrousel VidÃ©o/SchÃ©mas au scroll, Playground IA, Cours Populaires & FAQ
+   Accueil Immersif v5 : Hero Split Learnify × Gcore, Rail de chapitres,
+   Carrousel Vidéo/Schémas au scroll, Playground IA, Cours Populaires & FAQ
    ========================================================================== */
 .home-immersive-wrap {
   position: relative;
 }
 
-/* Faisceau lumineux orange diagonal (inspirÃ© de Gcore "Inference at the Edge") */
+/* Faisceau lumineux orange diagonal (inspiré de Gcore "Inference at the Edge") */
 .home-diagonal-beam {
   position: absolute;
   top: -120px;
@@ -4796,7 +4796,7 @@ a.badge-categorie:hover {
   z-index: 0;
 }
 
-/* Rail de chapitres au scroll (â—‡ 01 Ã  â—‡ 06) */
+/* Rail de chapitres au scroll (◇ 01 à ◇ 06) */
 .home-chapter-rail {
   position: relative;
   z-index: 1;
@@ -4865,7 +4865,7 @@ a.badge-categorie:hover {
   line-height: 1;
 }
 
-/* Hero Split (Style Learnify Ã— Gcore) */
+/* Hero Split (Style Learnify × Gcore) */
 .home-hero-section {
   position: relative;
   z-index: 1;
@@ -4911,7 +4911,7 @@ a.badge-categorie:hover {
   flex-shrink: 0;
 }
 
-/* Bandeau de preuve d'activitÃ© (Style Learnify) */
+/* Bandeau de preuve d'activité (Style Learnify) */
 .home-activity-proof {
   display: inline-flex;
   flex-wrap: wrap;
@@ -4953,7 +4953,7 @@ a.badge-categorie:hover {
   font-size: 0.68rem;
 }
 
-/* Colonne droite du Hero : ScÃ¨ne circuit IA + 2 cartes flottantes */
+/* Colonne droite du Hero : Scène circuit IA + 2 cartes flottantes */
 .home-hero-showcase {
   position: relative;
   padding: 1.1rem;
@@ -5058,7 +5058,7 @@ a.badge-categorie:hover {
   flex-shrink: 0;
 }
 
-/* Animation flux circuit imprimÃ© du Hero */
+/* Animation flux circuit imprimé du Hero */
 .media-flow-line {
   animation: skillupDashFlow 14s linear infinite;
 }
@@ -5072,7 +5072,7 @@ a.badge-categorie:hover {
   }
 }
 
-/* Cockpit Focus, Analytics Bklit, Radar CompÃ©tences & Flash-Quiz 60s (â—‡ 03) */
+/* Cockpit Focus, Analytics Bklit, Radar Compétences & Flash-Quiz 60s (◇ 03) */
 .home-focus-section {
   min-width: 0;
   max-width: 100%;
@@ -5270,7 +5270,7 @@ a.badge-categorie:hover {
   min-width: 0;
 }
 
-/* Graphiques Bklit SVG & Inspecteur (Volet Droit â€” Onglet 1) */
+/* Graphiques Bklit SVG & Inspecteur (Volet Droit — Onglet 1) */
 .bklit-chart-card {
   padding: 0.95rem 1rem;
   border-radius: 18px;
@@ -5400,7 +5400,7 @@ a.badge-categorie:hover {
   overflow: hidden;
 }
 
-/* Couverture des domaines favoris sous la courbe ActivitÃ© Focus 7j */
+/* Couverture des domaines favoris sous la courbe Activité Focus 7j */
 .home-domain-bar-card {
   padding: 0.85rem 1rem;
   border-radius: 16px;
@@ -5453,7 +5453,7 @@ a.badge-categorie:hover {
   transition: width var(--dur-base) var(--ease-skillup);
 }
 
-/* Radar CompÃ©tences & Parcours guidÃ© (Volet Droit â€” Onglet 2) */
+/* Radar Compétences & Parcours guidé (Volet Droit — Onglet 2) */
 .home-radar-layout {
   display: grid;
   grid-template-columns: minmax(210px, 240px) minmax(0, 1fr);
@@ -5543,7 +5543,7 @@ a.badge-categorie:hover {
   font-weight: 700;
 }
 
-/* Atelier Flash-Quiz 60s (Volet Droit â€” Onglet 3) */
+/* Atelier Flash-Quiz 60s (Volet Droit — Onglet 3) */
 .home-flashquiz-box {
   padding: 1rem 1.1rem;
   border-radius: 18px;
@@ -5673,7 +5673,7 @@ a.badge-categorie:hover {
   border: 1px solid rgba(255, 154, 94, 0.28);
 }
 
-/* Playground IA interactif (â—‡ 04 â€” Style Gcore "Discover the AI Realm") */
+/* Playground IA interactif (◇ 04 — Style Gcore "Discover the AI Realm") */
 .home-playground-card {
   padding: 1.75rem 1.5rem;
   border-radius: 26px;
@@ -5765,7 +5765,7 @@ a.badge-categorie:hover {
   font-size: 0.85rem;
 }
 
-/* Cartes de Cours & Ressources Populaires (â—‡ 05 â€” Style Learnify) */
+/* Cartes de Cours & Ressources Populaires (◇ 05 — Style Learnify) */
 .home-course-card {
   overflow: hidden;
   transition: transform var(--dur-base) var(--ease-skillup),
@@ -5874,7 +5874,7 @@ a.badge-categorie:hover {
   color: rgba(var(--theme-tint-rgb), 0.86);
 }
 
-/* FAQ interactive & BanniÃ¨re Horizon Orange (â—‡ 06 â€” Style Gcore 00:34-00:38) */
+/* FAQ interactive & Bannière Horizon Orange (◇ 06 — Style Gcore 00:34-00:38) */
 .home-faq-item {
   border-radius: 16px;
   overflow: hidden;
@@ -5942,7 +5942,7 @@ a.badge-categorie:hover {
   font-size: 1.4rem;
 }
 
-/* Vue dÃ©diÃ©e Â« Sujets associÃ©s Â» (/ressources?sujet=...) â€” Charte Orange Â· verre sombre */
+/* Vue dédiée « Sujets associés » (/ressources?sujet=...) — Charte Orange · verre sombre */
 .subject-back-btn {
   display: inline-flex;
   align-items: center;
@@ -6088,7 +6088,7 @@ a.badge-categorie:hover {
   font-weight: 800;
 }
 
-/* SchÃ©ma conceptuel interactif (.subject-diagram-*) */
+/* Schéma conceptuel interactif (.subject-diagram-*) */
 .subject-diagram-tab {
   display: inline-flex;
   align-items: center;
@@ -6232,7 +6232,7 @@ a.badge-categorie:hover {
   background-color: var(--accent-500);
 }
 
-/* M2 â€” Cours complet du sujet (.subject-course-*, .subject-visual-gallery*, .subject-flow-*, .subject-sim-*, .subject-quiz-*, .subject-memo-*) */
+/* M2 — Cours complet du sujet (.subject-course-*, .subject-visual-gallery*, .subject-flow-*, .subject-sim-*, .subject-quiz-*, .subject-memo-*) */
 .subject-course-topbar {
   display: flex;
   flex-wrap: wrap;
@@ -6790,7 +6790,7 @@ a.badge-categorie:hover {
   color: var(--text-muted);
 }
 
-/* Simulation interactive du schÃ©ma conceptuel */
+/* Simulation interactive du schéma conceptuel */
 .subject-sim-mode-bar {
   display: inline-flex;
   flex-wrap: wrap;
@@ -6885,7 +6885,7 @@ a.badge-categorie:hover {
   color: var(--text);
 }
 
-/* Mini-Quiz interactif (zÃ©ro rouge) */
+/* Mini-Quiz interactif (zéro rouge) */
 .subject-quiz-card {
   padding: 1.4rem;
   border-radius: var(--radius-card);
@@ -7013,7 +7013,7 @@ a.badge-categorie:hover {
   text-align: center;
 }
 
-/* Fiche MÃ©mo Express */
+/* Fiche Mémo Express */
 .subject-memo-card {
   padding: 1.4rem;
   border-radius: var(--radius-card);
@@ -7095,7 +7095,7 @@ a.badge-categorie:hover {
   background-color: rgba(143, 230, 201, 0.06);
 }
 
-/* Cibles tactiles >= 44 px sur Tablette, Mobile et Ã©crans tactiles (WCAG 2.5.8) */
+/* Cibles tactiles >= 44 px sur Tablette, Mobile et écrans tactiles (WCAG 2.5.8) */
 @media (max-width: 991.98px), (pointer: coarse), (any-pointer: coarse) {
   .btn-fav:not(.btn-fav-labeled),
   .btn-card-arrow,
@@ -7194,7 +7194,7 @@ a.badge-categorie:hover {
   }
 }
 
-/* Ajustements tablette / mobile (< 768 px) â€” Cockpit Focus & Radar */
+/* Ajustements tablette / mobile (< 768 px) — Cockpit Focus & Radar */
 @media (max-width: 767.98px) {
   .home-radar-layout,
   .home-domain-bar-grid,

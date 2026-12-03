@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useLocalStorage from '../hooks/useLocalStorage.js'

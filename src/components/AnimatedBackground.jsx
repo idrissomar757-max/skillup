@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useRef } from 'react'
 
 // Crée un tableau de particules lumineuses aux teintes de la charte SkillUp (orange, ambre, neige/encre)

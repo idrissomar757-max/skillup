@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import SkillUpLogo from './SkillUpLogo.jsx'

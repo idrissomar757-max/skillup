@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useId, useState } from 'react'
 
 // Fiche mémo synthétique : règle d'or, repères essentiels et checklist interactive de révision

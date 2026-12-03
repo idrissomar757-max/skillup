@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
 
 // Mélange immuable (Fisher-Yates sans mutation ni méthodes interdites)

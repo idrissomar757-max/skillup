@@ -403,7 +403,7 @@ function buildNotFoundError(code = 'WORK_NOT_FOUND') {
 // - subject : valeur du domaine choisi (peut être vide)
 // - limit : nombre maximal de résultats (20 par défaut, borné [1..100])
 // - signal : permet d'annuler la requête (AbortController)
-// - bypassCache : force un appel réseau frais (ex. bouton Réessayer)
+// - bypassCache : force un appel réseau frais en ignorant le cache de session
 export async function searchResources({
   query,
   subject,
@@ -605,7 +605,7 @@ function sanitizeRawSubjectQuery(rawSubject) {
 // Recherche multi-paliers pour la vue dédiée d'un sujet associé :
 // 1. requête nettoyée/curée (query)
 // 2. si 0 document retourné, repli sur un mot-clé élargi (fallbackQuery / premier terme significatif)
-// Propage toute erreur réseau/timeout réelle afin que l'UI affiche ErrorMessage + Réessayer.
+// Propage toute erreur réseau/timeout réelle afin que l'UI affiche ErrorMessage.
 export async function getSubjectResources({
   rawSubject = '',
   query = '',

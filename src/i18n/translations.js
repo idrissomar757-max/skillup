@@ -1,4 +1,4 @@
-﻿const ENGLISH = {
+const ENGLISH = {
   Accueil: 'Home',
   Ressources: 'Resources',
   Explorer: 'Explore',
@@ -735,6 +735,9 @@ Object.assign(ENGLISH, {
   'La dictée vocale n’est pas disponible dans ce navigateur.': 'Voice input is not available in this browser.',
   'Clé API non configurée. Ajoutez-la dans le fichier .env.local, puis relancez npm run dev.': 'API key is not configured. Add it to .env.local, then restart npm run dev.',
   'Clé API invalide. Vérifiez votre configuration.': 'Invalid API key. Check your configuration.',
+  'La réponse générée est incomplète ou mal formée. Relancez la génération.': 'The generated answer is incomplete or malformed. Run the generation again.',
+  "L'API Gemini n'est pas disponible pour ce compte ou cette région.": 'The Gemini API is not available for this account or region.',
+  'La demande envoyée est invalide (texte ou fichier trop long ?). Essayez de la raccourcir.': 'The request is invalid (text or file too long?). Try shortening it.',
   'Trop de requêtes. Réessayez dans quelques instants.': 'Too many requests. Try again in a moment.',
   'Le service est momentanément indisponible. Réessayez plus tard.': 'The service is temporarily unavailable. Please try again later.',
   'L’assistant n’a pas pu répondre à cette question. Essayez de la reformuler.': 'The assistant could not answer this question. Try rephrasing it.',
@@ -891,6 +894,9 @@ Object.assign(ARABIC, {
   'Dictée vocale (français)': 'الإملاء الصوتي (بالفرنسية)',
   'Clé API non configurée. Ajoutez-la dans le fichier .env.local, puis relancez npm run dev.': 'مفتاح API غير مُعدّ. أضفه إلى .env.local ثم أعد تشغيل npm run dev.',
   'Clé API invalide. Vérifiez votre configuration.': 'مفتاح API غير صالح. تحقق من الإعدادات.',
+  'La réponse générée est incomplète ou mal formée. Relancez la génération.': 'الإجابة المُنشأة غير مكتملة أو غير صالحة. أعد التوليد.',
+  "L'API Gemini n'est pas disponible pour ce compte ou cette région.": 'واجهة Gemini غير متاحة لهذا الحساب أو هذه المنطقة.',
+  'La demande envoyée est invalide (texte ou fichier trop long ?). Essayez de la raccourcir.': 'الطلب المرسل غير صالح (نص أو ملف طويل جداً؟). حاول اختصاره.',
   'Trop de requêtes. Réessayez dans quelques instants.': 'طلبات كثيرة جداً. أعد المحاولة بعد قليل.',
   'Le service est momentanément indisponible. Réessayez plus tard.': 'الخدمة غير متاحة مؤقتاً. حاول مرة أخرى لاحقاً.',
   'L’assistant n’a pas pu répondre à cette question. Essayez de la reformuler.': 'لم يتمكن المساعد من الإجابة. حاول إعادة صياغة السؤال.',

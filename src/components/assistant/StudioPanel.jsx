@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
 import { STUDIO_FORMATS } from '../../utils/constants.js'
 import ErrorMessage from '../ErrorMessage.jsx'

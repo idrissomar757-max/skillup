@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { exportScenesToWebm, isBrowserVideoExportSupported } from '../../utils/mediaExport.js'
 

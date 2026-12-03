@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useId } from 'react'
 
 // Indicateur de réflexion vectoriel SVG + CSS sans fond (inspiré d'Antigravity × SkillUp)

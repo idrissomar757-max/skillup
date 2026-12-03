@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useEffect, useRef, useState } from 'react'
 
 const PLAYBACK_RATES = [0.9, 1, 1.25]

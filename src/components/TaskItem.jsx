@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { formatDate, formatRelativeDays, getDaysUntil } from '../utils/helpers.js'
 import { TASK_STATUS } from '../utils/constants.js'
 

@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 // Visionneuse d'Infographie visuelle en charte sombre SkillUp dans le Studio
 function StudioInfographicViewer({ artifact, onExport }) {
   const data = artifact?.content && typeof artifact.content === 'object' ? artifact.content : {}

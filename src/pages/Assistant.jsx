@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import axios from 'axios'
@@ -17,11 +17,19 @@ import {
 import { ASSISTANT_TAGS, STORAGE_KEYS, STUDIO_FORMATS } from '../utils/constants.js'
 import { formatDate, getUpcomingTasks } from '../utils/helpers.js'
 import {
+  sanitizeConversations,
+  sanitizeEnabledTools,
+  sanitizeProjects,
+} from '../utils/assistantStorage.js'
+import {
   downloadSvgAsPng,
   downloadSvgFile,
   sanitizeSvgMarkup,
   svgToDataUrl,
 } from '../utils/mediaExport.js'
+
+// Valeur initiale stable (même référence à chaque rendu) pour les listes du localStorage
+const EMPTY_LIST = []
 
 const MAX_ATTACHMENT_BYTES = 50 * 1024 // 50 Ko maximum pour un fichier texte/code
 
@@ -172,9 +180,18 @@ function serializeArtifactToText(artifact) {
 function Assistant({ favoris = [], taches = [] }) {
   const { language } = useLanguage()
   const location = useLocation()
-  const [conversations, setConversations] = useLocalStorage(STORAGE_KEYS.CONVERSATIONS, [])
-  const [projects, setProjects] = useLocalStorage(STORAGE_KEYS.PROJECTS, [])
-  const [enabledTools, setEnabledTools] = useLocalStorage(STORAGE_KEYS.ASSISTANT_TOOLS, [])
+  // Données validées à la lecture : une valeur corrompue est ignorée au lieu de faire planter la page
+  const [conversations, setConversations] = useLocalStorage(
+    STORAGE_KEYS.CONVERSATIONS,
+    EMPTY_LIST,
+    sanitizeConversations,
+  )
+  const [projects, setProjects] = useLocalStorage(STORAGE_KEYS.PROJECTS, EMPTY_LIST, sanitizeProjects)
+  const [enabledTools, setEnabledTools] = useLocalStorage(
+    STORAGE_KEYS.ASSISTANT_TOOLS,
+    EMPTY_LIST,
+    sanitizeEnabledTools,
+  )
   const [selectedProjectId, setSelectedProjectId] = useState(null)
   const [activeConversationId, setActiveConversationId] = useState(
     () => location.state?.conversationId || null,

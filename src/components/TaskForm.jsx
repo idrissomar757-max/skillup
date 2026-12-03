@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useRef, useState } from 'react'
 import { TASK_STATUS } from '../utils/constants.js'
 import { isValidIsoDate } from '../utils/helpers.js'

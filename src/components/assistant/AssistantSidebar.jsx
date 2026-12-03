@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
 import { ASSISTANT_TAGS, ASSISTANT_TOOLS } from '../../utils/constants.js'
 import SkillUpLogo from '../SkillUpLogo.jsx'

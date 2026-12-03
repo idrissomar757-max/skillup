@@ -1,4 +1,4 @@
-﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
 
 // Visionneuse interactive de Slide Deck (diapositives pédagogiques) dans le Studio SkillUp
