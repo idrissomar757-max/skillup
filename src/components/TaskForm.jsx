@@ -1,0 +1,182 @@
+﻿import { useRef, useState } from 'react'
+import { TASK_STATUS } from '../utils/constants.js'
+import { isValidIsoDate } from '../utils/helpers.js'
+
+// Formulaire contrôlé d'ajout d'une tâche de révision (Module 3, charte section 9.4)
+// Props : onAddTask (callback recevant la nouvelle tâche créée)
+function TaskForm({ onAddTask }) {
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [dueDate, setDueDate] = useState('')
+  const [errors, setErrors] = useState({})
+  const titleInputRef = useRef(null)
+  const dueDateInputRef = useRef(null)
+
+  function handleOpenDatePicker() {
+    const input = dueDateInputRef.current
+    if (!input) {
+      return
+    }
+    input.focus()
+    try {
+      if (typeof input.showPicker === 'function') {
+        input.showPicker()
+      }
+    } catch {
+      // Navigateur sans support de showPicker
+    }
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault()
+
+    const newErrors = {}
+    if (!title.trim()) {
+      newErrors.title = 'Le titre est obligatoire.'
+    }
+    if (dueDateInputRef.current?.validity?.badInput) {
+      newErrors.dueDate = "La date saisie n'est pas valide."
+    } else if (!dueDate) {
+      newErrors.dueDate = "L'échéance est obligatoire."
+    } else if (!isValidIsoDate(dueDate)) {
+      newErrors.dueDate = 'Utilise une date valide (année sur 4 chiffres).'
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      if (newErrors.title) {
+        titleInputRef.current?.focus()
+      } else {
+        dueDateInputRef.current?.focus()
+      }
+      return
+    }
+
+    // Création de la tâche avec identifiant unique Date.now().toString()
+    onAddTask({
+      id: Date.now().toString(),
+      title: title.trim(),
+      description: description.trim(),
+      dueDate,
+      status: TASK_STATUS.EN_COURS,
+    })
+
+    // Réinitialisation du formulaire et des erreurs après succès
+    setTitle('')
+    setDescription('')
+    setDueDate('')
+    setErrors({})
+  }
+
+  return (
+    <div className="glass p-4">
+      <h2 className="h5 fw-bold mb-3">Nouvelle tâche</h2>
+      <form onSubmit={handleSubmit} noValidate>
+        <div className="mb-3">
+          <label htmlFor="task-title" className="skillup-label">
+            Titre <span className="text-accent" aria-hidden="true">*</span>
+          </label>
+          <input
+            ref={titleInputRef}
+            id="task-title"
+            type="text"
+            className={`form-control skillup-input ${errors.title ? 'is-invalid' : ''}`}
+            placeholder="Ex. Réviser les hooks React"
+            value={title}
+            aria-required="true"
+            aria-invalid={Boolean(errors.title)}
+            aria-describedby={errors.title ? 'task-title-error' : undefined}
+            onChange={(e) => {
+              setTitle(e.target.value)
+              if (errors.title) {
+                setErrors((prev) => ({ ...prev, title: null }))
+              }
+            }}
+          />
+          {errors.title && (
+            <div
+              id="task-title-error"
+              className="invalid-feedback skillup-field-error d-flex"
+              role="alert"
+            >
+              <i className="bi bi-exclamation-circle" aria-hidden="true"></i>
+              <span>{errors.title}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="mb-3">
+          <label htmlFor="task-description" className="skillup-label">
+            Description <span className="text-subtle-skillup fw-normal">(facultative)</span>
+          </label>
+          <textarea
+            id="task-description"
+            rows="3"
+            className="form-control skillup-input"
+            placeholder="Chapitres, exercices ou points à revoir…"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          ></textarea>
+        </div>
+
+        <div className="mb-4">
+          <label htmlFor="task-due-date" className="skillup-label">
+            Échéance <span className="text-accent" aria-hidden="true">*</span>
+          </label>
+          <div className="skillup-date-wrap">
+            <input
+              ref={dueDateInputRef}
+              id="task-due-date"
+              type="date"
+              min="1000-01-01"
+              max="9999-12-31"
+              className={`form-control skillup-input skillup-date-input tabular-nums ${errors.dueDate ? 'is-invalid' : ''}`}
+              value={dueDate}
+              aria-required="true"
+              aria-invalid={Boolean(errors.dueDate)}
+              aria-describedby={errors.dueDate ? 'task-due-date-error' : undefined}
+              onChange={(e) => {
+                setDueDate(e.target.value)
+                if (errors.dueDate) {
+                  setErrors((prev) => ({ ...prev, dueDate: null }))
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="skillup-date-picker-btn"
+              aria-label="Ouvrir le sélecteur de date"
+              title="Choisir une date"
+              tabIndex={-1}
+              onClick={handleOpenDatePicker}
+            >
+              <i className="bi bi-calendar3" aria-hidden="true"></i>
+            </button>
+          </div>
+          {errors.dueDate && (
+            <div
+              id="task-due-date-error"
+              className="invalid-feedback skillup-field-error d-flex"
+              role="alert"
+            >
+              <i className="bi bi-exclamation-circle" aria-hidden="true"></i>
+              <span>{errors.dueDate}</span>
+            </div>
+          )}
+        </div>
+
+        <button type="submit" className="btn-skillup w-100">
+          <i className="bi bi-plus-lg" aria-hidden="true"></i>
+          <span>Ajouter la tâche</span>
+        </button>
+
+        <p className="text-subtle-skillup mt-3 mb-0">
+          Les champs * sont obligatoires. Les tâches sont enregistrées dans le localStorage.
+        </p>
+      </form>
+    </div>
+  )
+}
+
+export default TaskForm
+

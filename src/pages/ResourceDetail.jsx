@@ -1,0 +1,390 @@
+﻿import { useEffect, useState } from 'react'
+import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
+import axios from 'axios'
+import Spinner from '../components/Spinner.jsx'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import FavoriteButton from '../components/FavoriteButton.jsx'
+import {
+  getAuthorName,
+  getOpenLibraryErrorMessage,
+  getWorkDetails,
+} from '../services/openLibraryService.js'
+import { getCoverUrl, getCategoryLabel, extractYear, normalizeWorkId } from '../utils/helpers.js'
+import { buildGuaranteedResourceSubjects } from '../utils/subjectBuilder.js'
+
+const UNKNOWN_AUTHOR_SENTINELS = new Set([
+  'Auteur inconnu',
+  'Unknown author',
+  'مؤلف غير معروف',
+])
+const UNTITLED_SENTINELS = new Set(['Sans titre', 'Untitled', 'بلا عنوان'])
+
+function isUnknownAuthorValue(value) {
+  return typeof value !== 'string' || !value.trim() || UNKNOWN_AUTHOR_SENTINELS.has(value.trim())
+}
+
+function isUntitledValue(value) {
+  return typeof value !== 'string' || !value.trim() || UNTITLED_SENTINELS.has(value.trim())
+}
+
+// Extrait toutes les clés d'auteurs valides depuis work.authors (gère les différents schémas Open Library)
+function extractAuthorKeys(details) {
+  if (!details || !Array.isArray(details.authors)) {
+    return []
+  }
+  const keys = []
+  for (const entry of details.authors) {
+    if (!entry) {
+      continue
+    }
+    const candidate =
+      (typeof entry === 'string' ? entry : null) ||
+      entry?.author?.key ||
+      entry?.key ||
+      null
+    if (typeof candidate === 'string' && candidate.trim()) {
+      keys[keys.length] = candidate.trim()
+    }
+  }
+  return keys
+}
+
+// Vue détaillée d'une ressource (Module 1 & 2, 8.1.6, Option A)
+// Props : isFavorite (id -> bool), onToggleFavorite (resource -> void)
+function ResourceDetail({ isFavorite, onToggleFavorite }) {
+  const { id } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // Ressource de base éventuellement passée via le state du Link
+  const baseResource = location.state?.resource
+  const auteurInitial = !isUnknownAuthorValue(baseResource?.author)
+    ? baseResource.author.trim()
+    : null
+
+  const [work, setWork] = useState(null)
+  const [authorName, setAuthorName] = useState(auteurInitial)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [notFound, setNotFound] = useState(false)
+  const [loadedUrl, setLoadedUrl] = useState(null)
+  const [failedUrl, setFailedUrl] = useState(null)
+
+  // Retour à la page précédente, ou au catalogue si l'URL a été ouverte directement dans un nouvel onglet
+  function handleBack() {
+    if (window.history.state?.idx > 0) {
+      navigate(-1)
+    } else {
+      navigate('/ressources')
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function chargerDetails() {
+      setIsLoading(true)
+      setError(null)
+      setNotFound(false)
+      setWork(null)
+      setAuthorName(auteurInitial)
+
+      try {
+        const details = await getWorkDetails(id, controller.signal)
+        if (controller.signal.aborted) {
+          return
+        }
+        setWork(details)
+
+        // Si l'auteur n'a pas été reçu via le state (ou vaut "Auteur inconnu"),
+        // tenter successivement les références auteur présentes sur l'œuvre.
+        let auteur = auteurInitial
+        if (!auteur) {
+          const authorKeys = extractAuthorKeys(details)
+          for (const authorKey of authorKeys) {
+            try {
+              const resolvedName = await getAuthorName(authorKey, controller.signal, {
+              })
+              if (controller.signal.aborted) {
+                return
+              }
+              if (!isUnknownAuthorValue(resolvedName)) {
+                auteur = resolvedName.trim()
+                break
+              }
+            } catch (authorErr) {
+              if (controller.signal.aborted || axios.isCancel(authorErr)) {
+                throw authorErr
+              }
+            }
+          }
+        }
+        if (controller.signal.aborted) {
+          return
+        }
+        setAuthorName(auteur || 'Auteur inconnu')
+        setIsLoading(false)
+      } catch (err) {
+        if (controller.signal.aborted || axios.isCancel(err)) {
+          return
+        }
+        if (err.response?.status === 404) {
+          setNotFound(true)
+        } else {
+          setError(getOpenLibraryErrorMessage(err, 'detail'))
+        }
+        setIsLoading(false)
+      }
+    }
+
+    chargerDetails()
+
+    return () => controller.abort()
+  }, [id, auteurInitial])
+
+  if (isLoading) {
+    return (
+      <div className="py-1">
+        <div className="mb-4">
+          <button
+            type="button"
+            className="btn-snow"
+            onClick={handleBack}
+          >
+            <i className="bi bi-arrow-left" aria-hidden="true"></i>
+            <span>Retour</span>
+          </button>
+        </div>
+
+        <Spinner message="Chargement des détails de la ressource…" />
+      </div>
+    )
+  }
+
+  if (notFound || error || !work) {
+    return (
+      <div className="py-2">
+        <ErrorMessage
+          variant="card"
+          title={notFound || !work ? 'Ressource introuvable' : 'Erreur de chargement'}
+          message={
+            notFound || !work
+              ? "Cette ressource n'existe pas ou n'est plus disponible dans le catalogue Open Library."
+              : error
+          }
+        >
+          <div className="d-flex flex-wrap justify-content-center gap-2">
+            <Link to="/ressources" className="btn-snow">
+              <i className="bi bi-arrow-left" aria-hidden="true"></i>
+              <span>Retour aux ressources</span>
+            </Link>
+          </div>
+        </ErrorMessage>
+      </div>
+    )
+  }
+
+  // Résolution de la couverture grande taille en ignorant les identifiants négatifs, nuls ou flottants < 1
+  const validWorkCover = Array.isArray(work.covers)
+    ? work.covers.find((c) => typeof c === 'number' && Number.isFinite(c) && Math.trunc(c) > 0)
+    : null
+  const coverId = validWorkCover ? Math.trunc(validWorkCover) : (baseResource?.coverId ?? null)
+  const coverUrl = getCoverUrl(coverId, 'L')
+  const imgLoaded = Boolean(coverUrl) && loadedUrl === coverUrl
+  const imgError = Boolean(coverUrl) && failedUrl === coverUrl
+  const showCover = Boolean(coverUrl) && !imgError
+
+  // Résolution de la description (chaîne brute ou objet { value })
+  let descriptionTexte = ''
+  if (typeof work.description === 'string' && work.description.trim()) {
+    descriptionTexte = work.description.trim()
+  } else if (work.description?.value && typeof work.description.value === 'string') {
+    descriptionTexte = work.description.value.trim()
+  }
+
+  const rawWorkTitle = typeof work.title === 'string' ? work.title.trim() : ''
+  const rawBaseTitle = !isUntitledValue(baseResource?.title) ? baseResource.title.trim() : ''
+  const canonicalTitle = rawWorkTitle || rawBaseTitle || 'Sans titre'
+  const titre =
+    rawWorkTitle ||
+    rawBaseTitle ||
+    'Sans titre'
+  const cleanId = normalizeWorkId(work.key) || normalizeWorkId(id)
+  const categorie = baseResource?.category || getCategoryLabel(work.subjects, '')
+  const sujets = buildGuaranteedResourceSubjects({
+    workSubjects: work.subjects,
+    baseSubjects: baseResource?.subjects,
+    category: categorie,
+    title: canonicalTitle,
+    description: descriptionTexte,
+    limit: 8,
+  })
+  const resolvedYear = extractYear(work.first_publish_date) ?? baseResource?.year ?? null
+  const datePublication =
+    (typeof work.first_publish_date === 'string' && work.first_publish_date.trim()) ||
+    (resolvedYear ? `${resolvedYear}` : null)
+  const canonicalAuthor = !isUnknownAuthorValue(authorName)
+    ? authorName.trim()
+    : 'Auteur inconnu'
+  const auteurAffiche =
+    canonicalAuthor !== 'Auteur inconnu'
+      ? canonicalAuthor
+      : 'Auteur inconnu'
+
+  // Objet ressource strictement normalisé §7.1 pour le bouton favori (id canonique et auteur canonique garantis)
+  const normalizedForFavorite = {
+    id: cleanId,
+    title: canonicalTitle,
+    author: canonicalAuthor,
+    category: categorie,
+    year: resolvedYear,
+    coverId,
+    subjects: sujets,
+  }
+
+  const isFav = isFavorite ? isFavorite(cleanId) : false
+
+  return (
+    <div className="py-1">
+      {/* Bouton Retour (section 8.1.6) */}
+      <div className="mb-4">
+        <button
+          type="button"
+          className="btn-snow"
+          onClick={handleBack}
+        >
+          <i className="bi bi-arrow-left" aria-hidden="true"></i>
+          <span>Retour</span>
+        </button>
+      </div>
+
+      <article className="glass p-4 p-md-5">
+        <div className="row g-4 g-lg-5 align-items-start">
+          {/* Colonne Couverture avec halo orange discret derrière */}
+          <div className="col-12 col-md-4 d-flex justify-content-center">
+            <div className="detail-cover-stage">
+              {showCover && <div className="detail-cover-glow" aria-hidden="true"></div>}
+              <div className="detail-cover-missing" aria-hidden="true">
+                <i className="bi bi-book fs-1"></i>
+                <span className="small fw-semibold">
+                  {showCover ? 'Chargement de la couverture…' : 'Couverture indisponible'}
+                </span>
+              </div>
+              {showCover && (
+                <img
+                  key={coverUrl}
+                  src={coverUrl}
+                  alt={`Couverture de ${titre}`}
+                  translate="no"
+                  className={`detail-cover-img ${imgLoaded ? 'is-loaded' : ''}`}
+                  decoding="async"
+                  onLoad={(e) => {
+                    if (e.currentTarget.naturalWidth > 1 && e.currentTarget.naturalHeight > 1) {
+                      setLoadedUrl(coverUrl)
+                    } else {
+                      setFailedUrl(coverUrl)
+                    }
+                  }}
+                  onError={() => setFailedUrl(coverUrl)}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Colonne Informations */}
+          <div className="col-12 col-md-8 d-flex flex-column min-w-0">
+            <div className="mb-2">
+              <span className="badge-categorie">
+                <span className="badge-categorie-text">{categorie}</span>
+              </span>
+            </div>
+
+            <h1 className="h2 fw-bold mb-2" translate="no" dir="auto">{titre}</h1>
+
+            <p className="text-muted-skillup fs-5 mb-3 d-flex flex-wrap align-items-baseline gap-2">
+              <span translate={canonicalAuthor !== 'Auteur inconnu' ? 'no' : undefined} dir="auto">
+                {auteurAffiche}
+              </span>
+              {datePublication ? (
+                <span className="text-subtle-skillup tabular-nums">
+                  · {datePublication}
+                </span>
+              ) : null}
+            </p>
+
+            {/* Bouton favori pilule + Passerelle directe vers l'Assistant IA */}
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-4">
+              {onToggleFavorite && (
+                <FavoriteButton
+                  isFavorite={isFav}
+                  onToggle={() => onToggleFavorite(normalizedForFavorite)}
+                  showLabel
+                />
+              )}
+              <Link
+                to="/assistant"
+                state={{
+                  initialPrompt: `/expliquer Les concepts clés de l'ouvrage « ${titre} » (${auteurAffiche})`,
+                }}
+                className="btn-glass"
+              >
+                <i className="bi bi-stars text-accent" aria-hidden="true"></i>
+                <span>Étudier avec l&apos;Assistant IA</span>
+              </Link>
+            </div>
+
+            <div className="home-divider pt-4 mb-4">
+              <h2 className="h6 fw-bold mb-2">Description</h2>
+              {descriptionTexte ? (
+                <p
+                  className="text-muted-skillup mb-0 detail-description-text"
+                  translate="no"
+                  dir="auto"
+                >
+                  {descriptionTexte}
+                </p>
+              ) : (
+                <div className="glass-inner d-flex align-items-center gap-2 px-3 py-3">
+                  <i className="bi bi-info-circle text-muted-skillup" aria-hidden="true"></i>
+                  <span className="text-muted-skillup small">
+                    Aucune description disponible.
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h2 className="h6 fw-bold mb-2">Sujets associés</h2>
+              <div className="d-flex flex-wrap gap-2">
+                {sujets.map((sujet) => (
+                  <Link
+                    key={sujet}
+                    to={`/ressources?sujet=${encodeURIComponent(sujet)}&from=${encodeURIComponent(cleanId)}`}
+                    state={{
+                      fromResource: {
+                        id: cleanId,
+                        title: canonicalTitle,
+                        author: canonicalAuthor,
+                        category: categorie,
+                        year: resolvedYear,
+                        coverId,
+                        subjects: sujets,
+                      },
+                      relatedSubjects: sujets,
+                    }}
+                    className="glass-inner detail-subject-pill text-decoration-none"
+                  >
+                    <span translate="no" dir="auto">{sujet}</span>
+                    <i className="bi bi-arrow-up-right small" aria-hidden="true"></i>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  )
+}
+
+export default ResourceDetail

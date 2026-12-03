@@ -1,0 +1,281 @@
+﻿import { Suspense, lazy, useEffect, useState } from 'react'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import Navbar from './components/Navbar.jsx'
+import AnimatedBackground from './components/AnimatedBackground.jsx'
+import Spinner from './components/Spinner.jsx'
+import Home from './pages/Home.jsx'
+import useLocalStorage from './hooks/useLocalStorage.js'
+import { STORAGE_KEYS, TASK_STATUS } from './utils/constants.js'
+import { normalizeWorkId, sanitizeFavoris, sanitizeTaches } from './utils/helpers.js'
+
+// Valeurs initiales stables au niveau module pour éviter tout ré-attachement inutile des listeners
+const EMPTY_FAVORIS = []
+const EMPTY_TACHES = []
+
+// Chargement différé (code-splitting) des routes secondaires
+const Resources = lazy(() => import('./pages/Resources.jsx'))
+const ResourceDetail = lazy(() => import('./pages/ResourceDetail.jsx'))
+const Favorites = lazy(() => import('./pages/Favorites.jsx'))
+const Revisions = lazy(() => import('./pages/Revisions.jsx'))
+const Assistant = lazy(() => import('./pages/Assistant.jsx'))
+
+// Coordonnées du motif décoratif « Marches » (3 barres montantes répétées, opacité 6 %)
+const PATTERN_COLS = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+const PATTERN_ROWS = [0, 1, 2, 3]
+
+// Remet le défilement en haut de page à chaque changement de route (sauf cible #ancre / returnSection)
+function ScrollToTop() {
+  const { pathname, hash, state } = useLocation()
+
+  useEffect(() => {
+    const hasTargetSection =
+      Boolean(hash && hash.length > 1) ||
+      Boolean(typeof state?.returnSection === 'string' && state.returnSection.trim())
+    if (!hasTargetSection) {
+      window.scrollTo(0, 0)
+    }
+  }, [pathname, hash, state])
+
+  return null
+}
+
+function App() {
+  // Persistance des favoris dans le localStorage avec validation de schéma (Module 2, 7.3)
+  const [favoris, setFavoris] = useLocalStorage(
+    STORAGE_KEYS.FAVORIS,
+    EMPTY_FAVORIS,
+    sanitizeFavoris,
+  )
+
+  // Persistance des tâches de révision dans le localStorage avec validation de schéma (Module 3, 7.3)
+  const [taches, setTaches] = useLocalStorage(STORAGE_KEYS.TACHES, EMPTY_TACHES, sanitizeTaches)
+
+  // Alerte discrète en cas de saturation ou blocage du localStorage (QuotaExceededError)
+  const [storageWarning, setStorageWarning] = useState('')
+
+  useEffect(() => {
+    function handleStorageQuotaError() {
+      setStorageWarning(
+        'Le stockage local du navigateur est saturé ou bloqué : vos dernières modifications risquent de ne pas être enregistrées.',
+      )
+    }
+
+    window.addEventListener('skillup:storage-quota-error', handleStorageQuotaError)
+    return () => window.removeEventListener('skillup:storage-quota-error', handleStorageQuotaError)
+  }, [])
+
+  // Ajout / retrait immuable d'un favori (normalisation + dédoublonnage insensible à la casse)
+  function toggleFavorite(resource) {
+    if (!resource || typeof resource !== 'object') {
+      return
+    }
+    const normalizedId = normalizeWorkId(resource.id)
+    if (!normalizedId) {
+      return
+    }
+    const targetKey = normalizedId.toLowerCase()
+    const cleanResource = sanitizeFavoris([resource])[0]
+
+    setFavoris((prev) => {
+      const existe = prev.some((f) => normalizeWorkId(f?.id).toLowerCase() === targetKey)
+      if (existe) {
+        return prev.filter((f) => normalizeWorkId(f?.id).toLowerCase() !== targetKey)
+      }
+      if (!cleanResource) {
+        return prev
+      }
+      return [...prev, cleanResource]
+    })
+  }
+
+  // Vérifie si une ressource est dans les favoris (comparaison normalisée insensible à la casse)
+  function isFavorite(id) {
+    const normalizedId = normalizeWorkId(id)
+    if (!normalizedId) {
+      return false
+    }
+    const targetKey = normalizedId.toLowerCase()
+    return favoris.some((f) => normalizeWorkId(f?.id).toLowerCase() === targetKey)
+  }
+
+  // Ajout immuable d'une tâche normalisée avec unicité d'identifiant garantie (tableau 7.4)
+  function addTask(nouvelleTache) {
+    if (!nouvelleTache || typeof nouvelleTache !== 'object') {
+      return
+    }
+    const cleanTask = sanitizeTaches([nouvelleTache])[0]
+    if (!cleanTask) {
+      return
+    }
+    const hasProvidedDueDate =
+      nouvelleTache.dueDate !== undefined &&
+      nouvelleTache.dueDate !== null &&
+      String(nouvelleTache.dueDate).trim() !== ''
+    if (hasProvidedDueDate && !cleanTask.dueDate) {
+      return
+    }
+
+    setTaches((prevTaches) => {
+      let candidateId = cleanTask.id
+      if (prevTaches.some((t) => t.id === candidateId)) {
+        const numericBase = /^\d+$/.test(candidateId) ? Number(candidateId) : NaN
+        if (Number.isSafeInteger(numericBase)) {
+          let nextNum = numericBase + 1
+          while (prevTaches.some((t) => t.id === String(nextNum))) {
+            nextNum += 1
+          }
+          candidateId = String(nextNum)
+        } else {
+          let suffix = 2
+          while (prevTaches.some((t) => t.id === `${cleanTask.id}-${suffix}`)) {
+            suffix += 1
+          }
+          candidateId = `${cleanTask.id}-${suffix}`
+        }
+      }
+      return [...prevTaches, { ...cleanTask, id: candidateId }]
+    })
+  }
+
+  // Bascule du statut d'une tâche (En cours <-> Terminée)
+  function toggleTaskStatus(id) {
+    setTaches((prevTaches) =>
+      prevTaches.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              status:
+                t.status === TASK_STATUS.TERMINEE
+                  ? TASK_STATUS.EN_COURS
+                  : TASK_STATUS.TERMINEE,
+            }
+          : t,
+      ),
+    )
+  }
+
+  // Suppression immuable d'une tâche
+  function deleteTask(id) {
+    setTaches((prevTaches) => prevTaches.filter((t) => t.id !== id))
+  }
+
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <div className="page-aura">
+        {/* Arrière-plan animé global : faisceaux lumineux & constellation de particules */}
+        <AnimatedBackground />
+
+        {/* Motif décoratif « Marches » en coin haut-droit (section 9.3, ≥ 1200 px) */}
+        <div className="brand-pattern" aria-hidden="true">
+          <svg width="720" height="260" viewBox="0 0 720 260" fill="none">
+            <g fill="currentColor" opacity="0.06">
+              {PATTERN_ROWS.map((row) => {
+                const offsetX = row % 2 === 1 ? 40 : 0
+                const baseY = row * 80
+                return PATTERN_COLS.map((col) => {
+                  const baseX = col * 80 + offsetX
+                  return (
+                    <g key={`${row}-${col}`}>
+                      <rect x={baseX + 14} y={baseY + 44} width="10" height="16" rx="5" />
+                      <rect x={baseX + 30} y={baseY + 36} width="10" height="24" rx="5" />
+                      <rect x={baseX + 46} y={baseY + 28} width="10" height="32" rx="5" />
+                    </g>
+                  )
+                })
+              })}
+            </g>
+          </svg>
+        </div>
+
+        {/* Grain subtil de texture sur fond sombre */}
+        <div className="page-noise" aria-hidden="true"></div>
+
+        <div className="page-content">
+          {/* Navbar persistante : pilule flottante + barre d'onglets mobile (< 576 px) */}
+          <Navbar />
+
+          <main className="container py-4 main-container">
+            {storageWarning && (
+              <div className="storage-warning-banner mb-3" role="alert">
+                <div className="d-flex align-items-center gap-2 min-w-0">
+                  <i
+                    className="bi bi-exclamation-circle fs-5 flex-shrink-0"
+                    aria-hidden="true"
+                  ></i>
+                  <span>{storageWarning}</span>
+                </div>
+                <button
+                  type="button"
+                  className="storage-warning-close"
+                  onClick={() => setStorageWarning('')}
+                  aria-label="Fermer l'avertissement de stockage"
+                  title="Fermer"
+                >
+                  <i className="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+              </div>
+            )}
+
+            {/* Les 6 routes de l'application (section 6) */}
+            <Suspense fallback={<Spinner message="Chargement de la page…" />}>
+              <Routes>
+                <Route
+                  path="/"
+                  element={
+                    <Home
+                      favoris={favoris}
+                      taches={taches}
+                      onToggleStatus={toggleTaskStatus}
+                      isFavorite={isFavorite}
+                      onToggleFavorite={toggleFavorite}
+                    />
+                  }
+                />
+                <Route
+                  path="/ressources"
+                  element={
+                    <Resources isFavorite={isFavorite} onToggleFavorite={toggleFavorite} />
+                  }
+                />
+                <Route
+                  path="/ressources/:id"
+                  element={
+                    <ResourceDetail isFavorite={isFavorite} onToggleFavorite={toggleFavorite} />
+                  }
+                />
+                <Route
+                  path="/favoris"
+                  element={
+                    <Favorites
+                      favoris={favoris}
+                      isFavorite={isFavorite}
+                      onToggleFavorite={toggleFavorite}
+                    />
+                  }
+                />
+                <Route
+                  path="/revisions"
+                  element={
+                    <Revisions
+                      taches={taches}
+                      onAddTask={addTask}
+                      onToggleStatus={toggleTaskStatus}
+                      onDeleteTask={deleteTask}
+                    />
+                  }
+                />
+                <Route
+                  path="/assistant"
+                  element={<Assistant favoris={favoris} taches={taches} />}
+                />
+              </Routes>
+            </Suspense>
+          </main>
+        </div>
+      </div>
+    </BrowserRouter>
+  )
+}
+
+export default App
