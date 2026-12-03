@@ -1,20 +1,49 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import SearchBar from '../components/SearchBar.jsx'
 import CategoryFilter from '../components/CategoryFilter.jsx'
 import ResourceCard from '../components/ResourceCard.jsx'
 import Spinner from '../components/Spinner.jsx'
+import ErrorBoundary from '../components/ErrorBoundary.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { getOpenLibraryErrorMessage, searchResources } from '../services/openLibraryService.js'
+import {
+  getOpenLibraryErrorMessage,
+  SEARCH_SORTS,
+  searchResources,
+} from '../services/openLibraryService.js'
 import { DOMAINS } from '../utils/constants.js'
 import { normalizeResource } from '../utils/helpers.js'
 import { useLanguage } from '../i18n/languageCore.js'
 import { translateText } from '../i18n/translations.js'
 
 const SubjectDetailView = lazy(() => import('../components/SubjectDetailView.jsx'))
+
+// F2 : nombre de résultats par page et options de tri du catalogue (valeur '' = pertinence)
+const PAGE_SIZE = 20
+const SORT_OPTIONS = [
+  { value: '', label: 'Pertinence' },
+  { value: 'new', label: 'Plus récents' },
+  { value: 'old', label: 'Plus anciens' },
+  { value: 'title', label: 'Titre (A → Z)' },
+]
+
+// Ajoute de nouveaux ouvrages à la liste sans doublon (clé React unique garantie)
+function mergeUniqueResources(existing, docs, domaine) {
+  const seenIds = new Set(existing.map((entry) => entry.id))
+  const added = docs
+    .map((doc) => normalizeResource(doc, domaine))
+    .filter((entry) => {
+      if (!entry.id || seenIds.has(entry.id)) {
+        return false
+      }
+      seenIds.add(entry.id)
+      return true
+    })
+  return [...existing, ...added]
+}
 
 function formatResultsSummarySuffix(count, query, domainLabel, language) {
   const translatedDomain = domainLabel ? translateText(domainLabel, language) : ''
@@ -25,14 +54,7 @@ function formatResultsSummarySuffix(count, query, domainLabel, language) {
     return ` ${noun}${queryPart}${domainPart}`
   }
   if (language === 'ar') {
-    let noun = 'نتيجة'
-    if (count === 1) {
-      noun = 'نتيجة واحدة'
-    } else if (count === 2) {
-      noun = 'نتيجتان'
-    } else if (count >= 3 && count <= 10) {
-      noun = 'نتائج'
-    }
+    const noun = count >= 3 && count <= 10 ? 'نتائج' : 'نتيجة'
     const queryPart = query ? ` لـ «${query}»` : ''
     const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
     return ` ${noun}${queryPart}${domainPart}`
@@ -46,6 +68,7 @@ function formatResultsSummarySuffix(count, query, domainLabel, language) {
 function ResourcesCatalog({
   motCleSoumis,
   domaine,
+  tri,
   rawSubject,
   matchedDomain,
   setSearchParams,
@@ -61,9 +84,22 @@ function ResourcesCatalog({
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
   const [settledKey, setSettledKey] = useState('')
+  const [retryCount, setRetryCount] = useState(0)
+  const retriedForKeyRef = useRef('')
+  // F2 : pagination « Charger plus »
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState('')
+  const loadMoreControllerRef = useRef(null)
 
   const motCle = draftState.base === motCleSoumis ? draftState.text : motCleSoumis
-  const activeQueryKey = `${motCleSoumis}|${domaine}`
+  const activeQueryKey = `${motCleSoumis}|${domaine}|${tri}`
+
+  function handleRetry() {
+    retriedForKeyRef.current = activeQueryKey
+    setRetryCount((count) => count + 1)
+  }
 
   // Normalise un ?subject= inconnu hors de l'URL pour garder le filtre et l'adresse cohérents
   useEffect(() => {
@@ -72,12 +108,15 @@ function ResourcesCatalog({
       if (motCleSoumis) {
         params.q = motCleSoumis
       }
+      if (tri) {
+        params.tri = tri
+      }
       setSearchParams(params, { replace: true })
     }
-  }, [rawSubject, matchedDomain, motCleSoumis, setSearchParams])
+  }, [rawSubject, matchedDomain, motCleSoumis, tri, setSearchParams])
 
   // Met à jour l'URL proprement sans conserver de paramètres vides
-  function updateUrlFilters(nextQuery, nextSubject, replaceHistory = false) {
+  function updateUrlFilters(nextQuery, nextSubject, replaceHistory = false, nextSort = tri) {
     const cleanQuery = (nextQuery || '').trim()
     const cleanSubject = (nextSubject || '').trim()
     const params = {}
@@ -86,6 +125,9 @@ function ResourcesCatalog({
     }
     if (cleanSubject) {
       params.subject = cleanSubject
+    }
+    if (nextSort) {
+      params.tri = nextSort
     }
     setDraftState({ base: cleanQuery, text: cleanQuery })
     setSearchParams(params, { replace: replaceHistory })
@@ -106,39 +148,77 @@ function ResourcesCatalog({
   }
 
   function handleResetAll() {
-    updateUrlFilters('', '')
+    updateUrlFilters('', '', false, '')
+  }
+
+  function handleSortChange(nextSort) {
+    updateUrlFilters(motCleSoumis, domaine, false, nextSort)
+  }
+
+  // F2 : charge la page suivante et l'ajoute à la grille (une erreur n'efface pas les résultats)
+  async function handleLoadMore() {
+    const controller = new AbortController()
+    loadMoreControllerRef.current = controller
+    const nextPage = page + 1
+    setIsLoadingMore(true)
+    setLoadMoreError('')
+    try {
+      const docs = await searchResources({
+        query: motCleSoumis,
+        subject: domaine,
+        sort: tri,
+        page: nextPage,
+        limit: PAGE_SIZE,
+        signal: controller.signal,
+      })
+      if (controller.signal.aborted) {
+        return
+      }
+      setResources((prev) => mergeUniqueResources(prev, docs, domaine))
+      setPage(nextPage)
+      setHasMore(nextPage < 50 && docs.length >= PAGE_SIZE)
+    } catch (err) {
+      if (controller.signal.aborted || axios.isCancel(err)) {
+        return
+      }
+      setLoadMoreError(getOpenLibraryErrorMessage(err, 'catalog'))
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoadingMore(false)
+      }
+    }
   }
 
   useEffect(() => {
 
     const controller = new AbortController()
-    const currentKey = `${motCleSoumis}|${domaine}`
+    const currentKey = `${motCleSoumis}|${domaine}|${tri}`
+    // Une nouvelle recherche annule un « Charger plus » en cours
+    loadMoreControllerRef.current?.abort()
 
     async function chargerRessources() {
       setIsLoading(true)
       setError(null)
+      setPage(1)
+      setHasMore(false)
+      setIsLoadingMore(false)
+      setLoadMoreError('')
       try {
         const docs = await searchResources({
           query: motCleSoumis,
           subject: domaine,
+          sort: tri,
+          limit: PAGE_SIZE,
           signal: controller.signal,
+          bypassCache: retriedForKeyRef.current === currentKey,
         })
         if (controller.signal.aborted) {
           return
         }
+        retriedForKeyRef.current = ''
         // Filtrage des clés vides / non-/works/ et dédoublonnage pour garantir une key React unique
-        const normalized = docs
-          .map((doc) => normalizeResource(doc, domaine))
-          .filter((entry) => Boolean(entry.id))
-        const seenIds = new Set()
-        const uniqueResources = normalized.filter((entry) => {
-          if (seenIds.has(entry.id)) {
-            return false
-          }
-          seenIds.add(entry.id)
-          return true
-        })
-        setResources(uniqueResources)
+        setResources(mergeUniqueResources([], docs, domaine))
+        setHasMore(docs.length >= PAGE_SIZE)
         setSettledKey(currentKey)
         setIsLoading(false)
       } catch (err) {
@@ -156,8 +236,11 @@ function ResourcesCatalog({
     chargerRessources()
 
     // Nettoyage : annule la requête précédente
-    return () => controller.abort()
-  }, [motCleSoumis, domaine])
+    return () => {
+      controller.abort()
+      loadMoreControllerRef.current?.abort()
+    }
+  }, [motCleSoumis, domaine, tri, retryCount])
 
   const activeDomainLabel =
     DOMAINS.find((d) => d.value === domaine)?.label || 'Tous les domaines'
@@ -188,7 +271,12 @@ function ResourcesCatalog({
         variant="card"
         title="Open Library ne répond pas"
         message={error}
-      />
+      >
+        <button type="button" className="btn-glass" onClick={handleRetry}>
+          <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+          <span>Réessayer</span>
+        </button>
+      </ErrorMessage>
     )
   } else if (resources.length === 0) {
     contenu = (
@@ -214,6 +302,22 @@ function ResourcesCatalog({
             <strong className="text-white">{resources.length}</strong>
             <span translate="no">{summarySuffix}</span>
           </span>
+
+          {/* F2 : tri des résultats (conservé dans l'URL : ?tri=) */}
+          <label className="resources-sort">
+            <span>Trier par</span>
+            <select
+              className="form-select form-select-sm"
+              value={tri}
+              onChange={(event) => handleSortChange(event.target.value)}
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value || 'pertinence'} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
 
           {hasActiveFilters && (
             <div className="d-flex flex-wrap align-items-center gap-2">
@@ -264,6 +368,30 @@ function ResourcesCatalog({
             </div>
           ))}
         </div>
+
+        {/* F2 : page suivante des résultats Open Library */}
+        {(hasMore || loadMoreError) && (
+          <div className="resources-load-more">
+            {loadMoreError && (
+              <p className="text-accent small mb-0" role="alert">
+                {loadMoreError}
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn-glass"
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+              aria-busy={isLoadingMore}
+            >
+              <i
+                className={`bi ${isLoadingMore ? 'bi-hourglass-split' : 'bi-plus-lg'}`}
+                aria-hidden="true"
+              ></i>
+              <span>{isLoadingMore ? 'Chargement…' : 'Charger plus'}</span>
+            </button>
+          </div>
+        )}
       </>
     )
   }
@@ -303,14 +431,15 @@ function ResourcesCatalog({
 const LocalizedResourcesCatalog = withLocalization(ResourcesCatalog)
 
 // Catalogue de ressources : recherche par mot-clé et filtre par domaine synchronisés avec l'URL (Module 1)
-// Affiche également la vue dédiée d'un sujet associé lorsqu'un paramètre ?sujet= est présent (strictement 6 routes).
+// Affiche également la vue dédiée d'un sujet associé lorsqu'un paramètre ?fiche= est présent (strictement 6 routes).
 // Props : isFavorite (fonction id -> booléen), onToggleFavorite (fonction resource -> void)
 function Resources({ isFavorite, onToggleFavorite }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
 
-  // Vue dédiée sujet (?sujet=...&from=...&fromHome=...) conservant les 6 routes existantes
-  const activeSubjectView = (searchParams.get('sujet') || '').trim()
+  // Vue dédiée sujet (?fiche=...&from=...&fromHome=...) conservant les 6 routes existantes
+  // ?fiche= (ancien nom ?sujet= encore accepté pour les liens déjà enregistrés)
+  const activeSubjectView = (searchParams.get('fiche') || searchParams.get('sujet') || '').trim()
   const fromWorkId = (searchParams.get('from') || '').trim()
   const rawFromHome = (searchParams.get('fromHome') || '').trim()
   const fromHome = rawFromHome || (location.state?.fromHome ? 'focus' : '')
@@ -344,23 +473,28 @@ function Resources({ isFavorite, onToggleFavorite }) {
     (d) => d.value && d.value.toLowerCase() === rawSubject.toLowerCase(),
   )
   const domaine = matchedDomain ? matchedDomain.value : ''
+  // F2 : tri choisi (?tri=new|old|title), pertinence par défaut
+  const rawSort = (searchParams.get('tri') || '').trim()
+  const tri = SEARCH_SORTS.has(rawSort) ? rawSort : ''
 
   if (activeSubjectView) {
     return (
-      <Suspense fallback={<Spinner message="Chargement de la fiche sujet…" />}>
-        <SubjectDetailView
-          key={activeSubjectView}
-          rawSubject={activeSubjectView}
-          fromWorkId={fromWorkId}
-          fromHome={fromHome}
-          returnSection={returnSection}
-          subjectTrail={subjectTrail}
-          fromResource={fromResource}
-          relatedSubjects={relatedSubjects}
-          isFavorite={isFavorite}
-          onToggleFavorite={onToggleFavorite}
-        />
-      </Suspense>
+      <ErrorBoundary resetKey={activeSubjectView}>
+        <Suspense fallback={<Spinner message="Chargement de la fiche sujet…" />}>
+          <SubjectDetailView
+            key={activeSubjectView}
+            rawSubject={activeSubjectView}
+            fromWorkId={fromWorkId}
+            fromHome={fromHome}
+            returnSection={returnSection}
+            subjectTrail={subjectTrail}
+            fromResource={fromResource}
+            relatedSubjects={relatedSubjects}
+            isFavorite={isFavorite}
+            onToggleFavorite={onToggleFavorite}
+          />
+        </Suspense>
+      </ErrorBoundary>
     )
   }
 
@@ -368,6 +502,7 @@ function Resources({ isFavorite, onToggleFavorite }) {
     <LocalizedResourcesCatalog
       motCleSoumis={motCleSoumis}
       domaine={domaine}
+      tri={tri}
       rawSubject={rawSubject}
       matchedDomain={matchedDomain}
       setSearchParams={setSearchParams}

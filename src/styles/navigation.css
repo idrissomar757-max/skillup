@@ -325,7 +325,3 @@ html[dir='rtl'] .bi-chevron-left,
 html[dir='rtl'] .bi-chevron-right {
   transform: scaleX(-1);
 }
-
-/* Boutons pilules SkillUp (section 9.4 & SkillUp — Écrans) */
-.btn-skillup,
-.btn-glass,

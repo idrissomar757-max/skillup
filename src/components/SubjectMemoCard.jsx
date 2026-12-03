@@ -1,9 +1,12 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useId, useState } from 'react'
+import { useLanguage } from '../i18n/languageCore.js'
+import { translateText } from '../i18n/translations.js'
 
 // Fiche mémo synthétique : règle d'or, repères essentiels et checklist interactive de révision
 // Props : memoCard ({ title, goldenRule, items, checklist }), subjectTitle
 function SubjectMemoCard({ memoCard = null, subjectTitle = '' }) {
+  const { language } = useLanguage()
   const headingId = useId()
   const [checkedItems, setCheckedItems] = useState({})
 
@@ -38,7 +41,9 @@ function SubjectMemoCard({ memoCard = null, subjectTitle = '' }) {
         <div>
           <div className="eyebrow mb-1">
             <span>Fiche mémo</span>
-            {subjectTitle ? <span translate="no">{` · ${subjectTitle}`}</span> : null}
+            {subjectTitle ? (
+              <span translate="no">{` · ${translateText(subjectTitle, language)}`}</span>
+            ) : null}
           </div>
           <h2 id={headingId} className="h5 fw-bold mb-0">
             {memoCard.title || 'Mémo Express'}
@@ -78,10 +83,10 @@ function SubjectMemoCard({ memoCard = null, subjectTitle = '' }) {
         <div>
           <div className="eyebrow mb-2">Checklist de révision</div>
           <ul className="subject-memo-checklist">
-            {checklist.map((entry) => {
+            {checklist.map((entry, idx) => {
               const isChecked = Boolean(checkedItems[entry])
               return (
-                <li key={entry}>
+                <li key={`${entry}-${idx}`}>
                   <label
                     className={`subject-memo-check-item ${isChecked ? 'is-checked' : ''}`}
                   >

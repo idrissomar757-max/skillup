@@ -16,6 +16,7 @@ function SubjectResourcesSection({
   isLoading,
   nextTopics,
   nextTrail,
+  onRetry,
   onToggleFavorite,
   profile,
   relatedSubjects,
@@ -77,7 +78,14 @@ function SubjectResourcesSection({
           variant="card"
           title="Open Library ne répond pas"
           message={error}
-        />
+        >
+          {typeof onRetry === 'function' ? (
+            <button type="button" className="btn-glass" onClick={onRetry}>
+              <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+              <span>Réessayer</span>
+            </button>
+          ) : null}
+        </ErrorMessage>
       ) : resources.length === 0 ? (
         <EmptyState
           icon="bi-journal-bookmark"
@@ -85,6 +93,12 @@ function SubjectResourcesSection({
           message={`Open Library n'a retourné aucun livre pour « ${profile.searchQuery} ». Tu peux explorer le catalogue ou interroger l'Assistant IA sur ce sujet.`}
         >
           <div className="d-flex flex-wrap justify-content-center gap-2">
+            {typeof onRetry === 'function' ? (
+              <button type="button" className="btn-glass" onClick={onRetry}>
+                <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <span>Réessayer</span>
+              </button>
+            ) : null}
             <Link
               to="/assistant"
               state={{ initialPrompt: profile.aiPrompt }}

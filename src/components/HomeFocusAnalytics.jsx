@@ -497,7 +497,6 @@ function HomeFocusAnalytics({
           <span className="home-chapter-diamond" aria-hidden="true">
             ◇
           </span>
-          <span className="tabular-nums">03</span>
           <span>· COCKPIT FOCUS, ANALYTICS &amp; ENTRAÎNEMENT</span>
         </div>
         <h2 className="h3 fw-bold mb-1">

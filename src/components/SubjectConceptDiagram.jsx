@@ -11,19 +11,21 @@ const NODE_LAYOUTS = [
   { cx: 544, cy: 264, tone: 'ink', stroke: 'var(--accent-text)', labelColor: 'var(--accent-ink)', soft: 'rgba(255, 154, 94, 0.16)' },
 ]
 
-// Tronque proprement un libellé pour tenir dans une boîte SVG fixe
+// Tronque proprement un libellé pour tenir dans une boîte SVG fixe (par points de code Unicode)
 function truncateDiagramText(text, maxLen = 22) {
   const clean = typeof text === 'string' ? text.trim() : ''
-  if (clean.length <= maxLen) {
+  const chars = Array.from(clean)
+  if (chars.length <= maxLen) {
     return clean
   }
-  return `${clean.slice(0, maxLen - 1)}…`
+  return `${chars.slice(0, maxLen - 1).join('')}…`
 }
 
 // Schéma conceptuel interactif à 4 pôles avec Mode Exploration et Mode Simulation pas-à-pas
 // Props : profile (objet retourné par resolveSubjectProfile)
 function SubjectConceptDiagram({ profile }) {
   const { language } = useLanguage()
+  const isRtl = language === 'ar'
   const rawUid = useId().replace(/:/g, '')
   const centerGlowId = `subject-diagram-glow-${rawUid}`
   const gridPatternId = `subject-diagram-grid-${rawUid}`
@@ -52,8 +54,10 @@ function SubjectConceptDiagram({ profile }) {
     nodes.find((node) => node.id === effectiveSelectedNodeId) || nodes[0]
   const activeIndex = nodes.findIndex((node) => node.id === activeNode.id)
   const activeLayout = NODE_LAYOUTS[activeIndex] || NODE_LAYOUTS[0]
-  const centerTitle = truncateDiagramText(profile.displayTitle, 20)
-  const centerDomain = truncateDiagramText(translateText(profile.domainLabel, language), 24)
+  const fullCenterTitle = translateText(profile.displayTitle, language)
+  const fullCenterDomain = translateText(profile.domainLabel, language)
+  const centerTitle = truncateDiagramText(fullCenterTitle, 18)
+  const centerDomain = truncateDiagramText(fullCenterDomain, 24)
 
   function handleSelectNode(nodeId) {
     setSelectedNodeId(nodeId)
@@ -64,8 +68,12 @@ function SubjectConceptDiagram({ profile }) {
       if (matchedStepPos >= 0) {
         setSimStepIndex(matchedStepPos)
         const stepObj = simSteps[matchedStepPos]
-        const stepLabel = translateText(`Étape ${matchedStepPos + 1} / ${simSteps.length} · ${matchedNode?.title || ''}`, language)
-        setDiagramAnnouncement(`${stepLabel} — ${stepObj?.actionLabel || ''}`)
+        const stepLabel = translateText(
+          `Étape ${matchedStepPos + 1} / ${simSteps.length} · ${matchedNode?.title || ''}`,
+          language,
+        )
+        const actionLabel = translateText(stepObj?.actionLabel || '', language)
+        setDiagramAnnouncement(actionLabel ? `${stepLabel} — ${actionLabel}` : stepLabel)
         return
       }
     }
@@ -74,7 +82,8 @@ function SubjectConceptDiagram({ profile }) {
         `Pôle ${String(matchedNodeIdx + 1).padStart(2, '0')} · ${matchedNode.role}`,
         language,
       )
-      setDiagramAnnouncement(`${poleHeader} — ${matchedNode.title}`)
+      const nodeTitle = translateText(matchedNode.title || '', language)
+      setDiagramAnnouncement(`${poleHeader} — ${nodeTitle}`)
     }
   }
 
@@ -86,7 +95,8 @@ function SubjectConceptDiagram({ profile }) {
       `Étape ${nextIndex + 1} / ${simSteps.length} · ${nodeObj?.title || ''}`,
       language,
     )
-    setDiagramAnnouncement(`${stepLabel} — ${stepObj?.actionLabel || ''}`)
+    const actionLabel = translateText(stepObj?.actionLabel || '', language)
+    setDiagramAnnouncement(actionLabel ? `${stepLabel} — ${actionLabel}` : stepLabel)
   }
 
   return (
@@ -277,6 +287,7 @@ function SubjectConceptDiagram({ profile }) {
 
             {/* Nœud central du sujet */}
             <g>
+              <title>{`${fullCenterDomain} — ${fullCenterTitle}`}</title>
               <rect
                 x="246"
                 y="126"
@@ -291,6 +302,8 @@ function SubjectConceptDiagram({ profile }) {
                 x="340"
                 y="156"
                 textAnchor="middle"
+                direction={isRtl ? 'rtl' : 'ltr'}
+                unicodeBidi="plaintext"
                 fill="var(--accent-ink)"
                 fontSize="11"
                 fontWeight="700"
@@ -301,6 +314,8 @@ function SubjectConceptDiagram({ profile }) {
                 x="340"
                 y="182"
                 textAnchor="middle"
+                direction={isRtl ? 'rtl' : 'ltr'}
+                unicodeBidi="plaintext"
                 fill="var(--diagram-text)"
                 fontSize="16"
                 fontWeight="800"
@@ -311,6 +326,8 @@ function SubjectConceptDiagram({ profile }) {
                 x="340"
                 y="201"
                 textAnchor="middle"
+                direction={isRtl ? 'rtl' : 'ltr'}
+                unicodeBidi="plaintext"
                 fill="var(--diagram-text-muted)"
                 fontSize="11"
                 fontWeight="600"
@@ -330,6 +347,9 @@ function SubjectConceptDiagram({ profile }) {
               const boxH = 74
               const boxX = layout.cx - boxW / 2
               const boxY = layout.cy - boxH / 2
+              const poleTextX = isRtl ? boxX + boxW - 16 : boxX + 16
+              const fullNodeRole = translateText(node.role, language)
+              const fullNodeTitle = translateText(node.title, language)
 
               return (
                 <g
@@ -337,6 +357,7 @@ function SubjectConceptDiagram({ profile }) {
                   className={`subject-diagram-node ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => handleSelectNode(node.id)}
                 >
+                  <title>{`${String(pos + 1).padStart(2, '0')} · ${fullNodeRole} — ${fullNodeTitle}`}</title>
                   <rect
                     x={boxX}
                     y={boxY}
@@ -348,22 +369,28 @@ function SubjectConceptDiagram({ profile }) {
                     strokeWidth={isSelected ? '2.2' : '1.2'}
                   />
                   <text
-                    x={boxX + 16}
+                    x={poleTextX}
                     y={boxY + 25}
+                    textAnchor="start"
+                    direction={isRtl ? 'rtl' : 'ltr'}
+                    unicodeBidi="plaintext"
                     fill={layout.labelColor}
                     fontSize="11"
                     fontWeight="700"
                   >
-                    {`${String(pos + 1).padStart(2, '0')} · ${truncateDiagramText(node.role, 20)}`}
+                    {`${String(pos + 1).padStart(2, '0')} · ${truncateDiagramText(fullNodeRole, 20)}`}
                   </text>
                   <text
-                    x={boxX + 16}
+                    x={poleTextX}
                     y={boxY + 48}
+                    textAnchor="start"
+                    direction={isRtl ? 'rtl' : 'ltr'}
+                    unicodeBidi="plaintext"
                     fill="var(--diagram-text)"
                     fontSize="14"
                     fontWeight="700"
                   >
-                    {truncateDiagramText(node.title, 22)}
+                    {truncateDiagramText(fullNodeTitle, 19)}
                   </text>
                 </g>
               )

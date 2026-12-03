@@ -32,52 +32,52 @@ const STUDIO_FORMAT_INSTRUCTIONS = {
   resume: {
     mode: 'text',
     prompt:
-      "Rédige un résumé pédagogique très clair en français (texte brut sans syntaxe Markdown ** ni #). Structure avec : 1) L'essentiel en 2 phrases, 2) Points clés à retenir (puces avec tirets), 3) Conclusion rapide pour l'examen.",
+      "Rédige un résumé pédagogique très clair (texte brut sans syntaxe Markdown ** ni #). Structure avec : 1) L'essentiel en 2 phrases, 2) Points clés à retenir (puces avec tirets), 3) Conclusion rapide pour l'examen.",
   },
   rapport: {
     mode: 'text',
     prompt:
-      "Rédige un rapport d'étude académique structuré en français (texte brut lisible sans syntaxe Markdown ** ni #). Inclus : Titre, Introduction, 3 sections numérotées détaillées avec exemples concrets, Bonnes pratiques / Pièges à éviter, et Conclusion.",
+      "Rédige un rapport d'étude académique structuré (texte brut lisible sans syntaxe Markdown ** ni #). Inclus : Titre, Introduction, 3 sections numérotées détaillées avec exemples concrets, Bonnes pratiques / Pièges à éviter, et Conclusion.",
   },
   quiz: {
     mode: 'json',
     prompt:
-      'Génère un quiz pédagogique en français de 5 questions QCM pertinentes sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre court du quiz","questions":[{"id":"q1","question":"Énoncé clair ?","options":["Choix A","Choix B","Choix C","Choix D"],"correctIndex":0,"explanation":"Explication pédagogique concise."}]}. Chaque question doit avoir exactement 4 options distinctes et correctIndex compris entre 0 et 3. Renvoie uniquement le JSON valide.',
+      'Génère un quiz pédagogique de 5 questions QCM pertinentes sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre court du quiz","questions":[{"id":"q1","question":"Énoncé clair ?","options":["Choix A","Choix B","Choix C","Choix D"],"correctIndex":0,"explanation":"Explication pédagogique concise."}]}. Chaque question doit avoir exactement 4 options distinctes et correctIndex compris entre 0 et 3. Renvoie uniquement le JSON valide.',
   },
   flashcards: {
     mode: 'json',
     prompt:
-      'Génère un jeu de 6 à 8 flashcards de révision en français sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre court du jeu de flashcards","cards":[{"id":"c1","front":"Question ou notion clé (recto)","back":"Réponse claire et concise (verso)"}]}. Renvoie uniquement le JSON valide.',
+      'Génère un jeu de 6 à 8 flashcards de révision sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre court du jeu de flashcards","cards":[{"id":"c1","front":"Question ou notion clé (recto)","back":"Réponse claire et concise (verso)"}]}. Renvoie uniquement le JSON valide.',
   },
   slides: {
     mode: 'json',
     prompt:
-      'Génère une présentation pédagogique (Slide Deck) en français de 6 à 7 diapositives sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de la présentation","slides":[{"id":"s1","title":"Titre de la diapositive","subtitle":"Sous-titre court facultatif","bullets":["Point clé 1","Point clé 2","Point clé 3"],"note":"Note de présentation orale pour l’orateur"}]}. Renvoie uniquement le JSON valide.',
+      'Génère une présentation pédagogique (Slide Deck) de 6 à 7 diapositives sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de la présentation","slides":[{"id":"s1","title":"Titre de la diapositive","subtitle":"Sous-titre court facultatif","bullets":["Point clé 1","Point clé 2","Point clé 3"],"note":"Note de présentation orale pour l’orateur"}]}. Renvoie uniquement le JSON valide.',
   },
   mindmap: {
     mode: 'json',
     prompt:
-      'Génère une carte mentale (Mind Map) pédagogique en français sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de la carte mentale","center":"Notion centrale","branches":[{"id":"b1","title":"Nom de la branche","items":["Sous-notion 1","Sous-notion 2","Sous-notion 3"]}]}. Crée 4 à 5 branches distinctes avec 3 à 4 sous-notions concises par branche. Renvoie uniquement le JSON valide.',
+      'Génère une carte mentale (Mind Map) pédagogique sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de la carte mentale","center":"Notion centrale","branches":[{"id":"b1","title":"Nom de la branche","items":["Sous-notion 1","Sous-notion 2","Sous-notion 3"]}]}. Crée 4 à 5 branches distinctes avec 3 à 4 sous-notions concises par branche. Renvoie uniquement le JSON valide.',
   },
   infographie: {
     mode: 'json',
     prompt:
-      'Génère une infographie pédagogique structurée en français sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre accrocheur","subtitle":"Phrase de synthèse courte","highlights":[{"id":"h1","value":"Chiffre ou mot-clé court","label":"Explication brève"}],"steps":[{"id":"st1","title":"Étape clé","detail":"Description claire et concise"}],"comparison":{"leftTitle":"Points forts","leftPoints":["Point 1","Point 2"],"rightTitle":"Vigilances","rightPoints":["Point 1","Point 2"]},"takeaway":"Message essentiel à retenir pour l’examen"}. Prévois 3 à 4 highlights et 4 étapes clés. Renvoie uniquement le JSON valide.',
+      'Génère une infographie pédagogique structurée sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre accrocheur","subtitle":"Phrase de synthèse courte","highlights":[{"id":"h1","value":"Chiffre ou mot-clé court","label":"Explication brève"}],"steps":[{"id":"st1","title":"Étape clé","detail":"Description claire et concise"}],"comparison":{"leftTitle":"Points forts","leftPoints":["Point 1","Point 2"],"rightTitle":"Vigilances","rightPoints":["Point 1","Point 2"]},"takeaway":"Message essentiel à retenir pour l’examen"}. Prévois 3 à 4 highlights et 4 étapes clés. Renvoie uniquement le JSON valide.',
   },
   audio: {
     mode: 'json',
     prompt:
-      'Génère un script de podcast pédagogique (Audio Overview façon NotebookLM) en français entre deux animateurs (« Animateur » et « Experte ») sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de l’épisode audio","durationEstimate":"2 min","segments":[{"id":"a1","speaker":"Animateur","text":"Réplique naturelle, vivante et pédagogique."}]}. Prévois 6 à 8 répliques alternées, claires et fluides à écouter à voix haute. Renvoie uniquement le JSON valide.',
+      'Génère un script de podcast pédagogique (Audio Overview façon NotebookLM) entre deux animateurs (« Animateur » et « Experte ») sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de l’épisode audio","durationEstimate":"2 min","segments":[{"id":"a1","speaker":"Animateur","text":"Réplique naturelle, vivante et pédagogique."}]}. Prévois 6 à 8 répliques alternées, claires et fluides à écouter à voix haute. Renvoie uniquement le JSON valide.',
   },
   video: {
     mode: 'json',
     prompt:
-      'Génère un storyboard de capsule vidéo pédagogique (Video Overview) en français de 5 à 6 scènes sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de la capsule vidéo","scenes":[{"id":"v1","title":"Titre visuel court","badge":"Introduction","keyPoint":"Message visuel principal affiché à l’écran","bullets":["Repère visuel 1","Repère visuel 2"],"narration":"Voix off naturelle en français d’environ 2 phrases pour accompagner cette scène."}]}. Renvoie uniquement le JSON valide.',
+      'Génère un storyboard de capsule vidéo pédagogique (Video Overview) de 5 à 6 scènes sous forme d’un objet JSON strict respectant exactement cette structure : {"title":"Titre de la capsule vidéo","scenes":[{"id":"v1","title":"Titre visuel court","badge":"Introduction","keyPoint":"Message visuel principal affiché à l’écran","bullets":["Repère visuel 1","Repère visuel 2"],"narration":"Voix off naturelle d’environ 2 phrases pour accompagner cette scène."}]}. Renvoie uniquement le JSON valide.',
   },
   image: {
     mode: 'json',
     prompt:
-      'Crée un visuel pédagogique vectoriel SVG très soigné et lisible en français (schéma, illustration conceptuelle, architecture ou poster explicatif) sous forme d’un objet JSON strict : {"title":"Titre court du visuel","caption":"Courte légende pédagogique (1 à 2 phrases).","svg":"<svg xmlns=\\"http://www.w3.org/2000/svg\\" viewBox=\\"0 0 800 500\\">...</svg>"}. Contraintes SVG impératives : viewBox="0 0 800 500", fond sombre #07080A, cartes #14161D avec bordures #2B303C (rx="16"), accents orange #FF6B2C et #FF9A5E, accents menthe #8FE6C9, texte blanc #F4F5F7 et gris clair #B8BEC9 en font-family="sans-serif", titres 22-28px, libellés 13-16px bien espacés sans chevauchement, flèches ou formes claires, AUCUNE balise script/style/foreignObject ni lien externe. Renvoie uniquement le JSON valide.',
+      'Crée un visuel pédagogique vectoriel SVG très soigné et lisible (schéma, illustration conceptuelle, architecture ou poster explicatif) sous forme d’un objet JSON strict : {"title":"Titre court du visuel","caption":"Courte légende pédagogique (1 à 2 phrases).","svg":"<svg xmlns=\\"http://www.w3.org/2000/svg\\" viewBox=\\"0 0 800 500\\">...</svg>"}. Contraintes SVG impératives : viewBox="0 0 800 500", fond sombre #07080A, cartes #14161D avec bordures #2B303C (rx="16"), accents orange #FF6B2C et #FF9A5E, accents menthe #8FE6C9, texte blanc #F4F5F7 et gris clair #B8BEC9 en font-family="sans-serif", titres 22-28px, libellés 13-16px bien espacés sans chevauchement, flèches ou formes claires, AUCUNE balise script/style/foreignObject ni lien externe. Renvoie uniquement le JSON valide.',
   },
 }
 

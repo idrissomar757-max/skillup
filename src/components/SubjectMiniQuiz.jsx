@@ -66,7 +66,8 @@ function SubjectMiniQuiz({
       (acc, q) => (nextAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
       0,
     )
-    const baseMsg = question.explanation ? `${verdict}. ${question.explanation}` : verdict
+    const explanationText = question.explanation ? translateText(question.explanation, language) : ''
+    const baseMsg = explanationText ? `${verdict}. ${explanationText}` : verdict
     if (nextAnsweredCount === validQuestions.length) {
       const summaryLabel = translateText('Résultat du mini-quiz', language)
       setQuizAnnouncement(`${baseMsg} ${summaryLabel} : ${nextScore} / ${validQuestions.length}`)
@@ -90,7 +91,9 @@ function SubjectMiniQuiz({
           <div className="eyebrow mb-1">Auto-évaluation</div>
           <h2 id={headingId} className="h5 fw-bold mb-0">
             <span>Mini-Quiz</span>
-            {subjectTitle ? <span translate="no">{` · ${subjectTitle}`}</span> : null}
+            {subjectTitle ? (
+              <span translate="no">{` · ${translateText(subjectTitle, language)}`}</span>
+            ) : null}
           </h2>
         </div>
 

@@ -398,16 +398,23 @@ function buildNotFoundError(code = 'WORK_NOT_FOUND') {
   return err
 }
 
+// Tris acceptés par l'API de recherche Open Library (F2 : tri du catalogue)
+export const SEARCH_SORTS = new Set(['new', 'old', 'title'])
+
 // Recherche de ressources (règles du tableau 8.1.3).
 // - query : mot-clé saisi (peut être vide)
 // - subject : valeur du domaine choisi (peut être vide)
 // - limit : nombre maximal de résultats (20 par défaut, borné [1..100])
+// - page : numéro de page (1 par défaut) pour le bouton « Charger plus »
+// - sort : tri Open Library facultatif ('new', 'old' ou 'title'), sinon pertinence
 // - signal : permet d'annuler la requête (AbortController)
 // - bypassCache : force un appel réseau frais en ignorant le cache de session
 export async function searchResources({
   query,
   subject,
   limit = 20,
+  page = 1,
+  sort = '',
   signal,
   bypassCache = false,
   timeoutMs,
@@ -421,6 +428,9 @@ export async function searchResources({
   const rawLimit = typeof limit === 'boolean' ? NaN : Number(limit)
   const intLimit = Number.isFinite(rawLimit) ? Math.trunc(rawLimit) : 20
   const safeLimit = intLimit > 0 ? Math.min(100, intLimit) : 20
+  const rawPage = Number(page)
+  const safePage = Number.isSafeInteger(rawPage) && rawPage > 1 ? Math.min(rawPage, 50) : 1
+  const safeSort = SEARCH_SORTS.has(sort) ? sort : ''
   const safeTimeout =
     typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && timeoutMs > 0
       ? Math.min(10000, Math.max(1000, Math.trunc(timeoutMs)))
@@ -428,7 +438,7 @@ export async function searchResources({
 
   // Calcule la requête effective avant la clé de cache pour éviter les doublons "" vs DEFAULT_QUERY
   const effectiveQuery = motCle || (!domaine ? DEFAULT_QUERY : '')
-  const cacheKey = `search:${effectiveQuery.toLowerCase()}|${domaine.toLowerCase()}|${safeLimit}`
+  const cacheKey = `search:${effectiveQuery.toLowerCase()}|${domaine.toLowerCase()}|${safeLimit}|p${safePage}|s${safeSort}`
 
   if (!bypassCache) {
     const cachedDocs = readCacheEntry(cacheKey)
@@ -450,6 +460,12 @@ export async function searchResources({
   }
   if (domaine) {
     params.subject = domaine
+  }
+  if (safePage > 1) {
+    params.page = safePage
+  }
+  if (safeSort) {
+    params.sort = safeSort
   }
 
   return runDeduplicatedRequest(cacheKey, signal, bypassCache, async (reqSignal) => {

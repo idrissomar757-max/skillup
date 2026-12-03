@@ -3,6 +3,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'
 import AnimatedBackground from './components/AnimatedBackground.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Spinner from './components/Spinner.jsx'
 import Home from './pages/Home.jsx'
 import useLocalStorage from './hooks/useLocalStorage.js'
@@ -41,6 +42,11 @@ function ScrollToTop() {
   }, [pathname, hash, state])
 
   return null
+}
+
+function RouteErrorBoundary({ children }) {
+  const { pathname } = useLocation()
+  return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
 }
 
 function App() {
@@ -181,6 +187,50 @@ function App() {
     setTaches((prevTaches) => prevTaches.filter((t) => t.id !== id))
   }
 
+  // Modification du titre, de la description ou de l'échéance d'une tâche (données validées)
+  function updateTask(id, changes) {
+    setTaches((prevTaches) =>
+      prevTaches.map((t) => {
+        if (t.id !== id) {
+          return t
+        }
+        const cleanTask = sanitizeTaches([{ ...t, ...changes, id: t.id, status: t.status }])[0]
+        return cleanTask || t
+      }),
+    )
+  }
+
+  // « Annuler » après une suppression : remet la tâche à sa place d'origine
+  function restoreTask(task, index) {
+    const cleanTask = sanitizeTaches([task])[0]
+    if (!cleanTask) {
+      return
+    }
+    setTaches((prevTaches) => {
+      if (prevTaches.some((t) => t.id === cleanTask.id)) {
+        return prevTaches
+      }
+      const position = Math.min(Math.max(index, 0), prevTaches.length)
+      return [...prevTaches.slice(0, position), cleanTask, ...prevTaches.slice(position)]
+    })
+  }
+
+  // « Annuler » après le retrait d'un favori : le remet à sa place d'origine
+  function restoreFavorite(resource, index) {
+    const cleanResource = sanitizeFavoris([resource])[0]
+    if (!cleanResource) {
+      return
+    }
+    const targetKey = normalizeWorkId(cleanResource.id).toLowerCase()
+    setFavoris((prev) => {
+      if (prev.some((f) => normalizeWorkId(f?.id).toLowerCase() === targetKey)) {
+        return prev
+      }
+      const position = Math.min(Math.max(index, 0), prev.length)
+      return [...prev.slice(0, position), cleanResource, ...prev.slice(position)]
+    })
+  }
+
   return (
     <BrowserRouter>
       <ScrollToTop />
@@ -240,59 +290,64 @@ function App() {
             )}
 
             {/* Les 6 routes de l'application (section 6) */}
-            <Suspense fallback={<Spinner message="Chargement de la page…" />}>
-              <Routes>
-                <Route
-                  path="/"
-                  element={
-                    <Home
-                      favoris={favoris}
-                      taches={taches}
-                      onToggleStatus={toggleTaskStatus}
-                      isFavorite={isFavorite}
-                      onToggleFavorite={toggleFavorite}
-                    />
-                  }
-                />
-                <Route
-                  path="/ressources"
-                  element={
-                    <Resources isFavorite={isFavorite} onToggleFavorite={toggleFavorite} />
-                  }
-                />
-                <Route
-                  path="/ressources/:id"
-                  element={
-                    <ResourceDetail isFavorite={isFavorite} onToggleFavorite={toggleFavorite} />
-                  }
-                />
-                <Route
-                  path="/favoris"
-                  element={
-                    <Favorites
-                      favoris={favoris}
-                      isFavorite={isFavorite}
-                      onToggleFavorite={toggleFavorite}
-                    />
-                  }
-                />
-                <Route
-                  path="/revisions"
-                  element={
-                    <Revisions
-                      taches={taches}
-                      onAddTask={addTask}
-                      onToggleStatus={toggleTaskStatus}
-                      onDeleteTask={deleteTask}
-                    />
-                  }
-                />
-                <Route
-                  path="/assistant"
-                  element={<Assistant favoris={favoris} taches={taches} />}
-                />
-              </Routes>
-            </Suspense>
+            <RouteErrorBoundary>
+              <Suspense fallback={<Spinner message="Chargement de la page…" />}>
+                <Routes>
+                  <Route
+                    path="/"
+                    element={
+                      <Home
+                        favoris={favoris}
+                        taches={taches}
+                        onToggleStatus={toggleTaskStatus}
+                        isFavorite={isFavorite}
+                        onToggleFavorite={toggleFavorite}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/ressources"
+                    element={
+                      <Resources isFavorite={isFavorite} onToggleFavorite={toggleFavorite} />
+                    }
+                  />
+                  <Route
+                    path="/ressources/:id"
+                    element={
+                      <ResourceDetail isFavorite={isFavorite} onToggleFavorite={toggleFavorite} />
+                    }
+                  />
+                  <Route
+                    path="/favoris"
+                    element={
+                      <Favorites
+                        favoris={favoris}
+                        isFavorite={isFavorite}
+                        onToggleFavorite={toggleFavorite}
+                        onRestoreFavorite={restoreFavorite}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/revisions"
+                    element={
+                      <Revisions
+                        taches={taches}
+                        onAddTask={addTask}
+                        onToggleStatus={toggleTaskStatus}
+                        onDeleteTask={deleteTask}
+                        onUpdateTask={updateTask}
+                        onRestoreTask={restoreTask}
+                      />
+                    }
+                  />
+                  <Route
+                    path="/assistant"
+                    element={<Assistant favoris={favoris} taches={taches} />}
+                  />
+                </Routes>
+              </Suspense>
+            </RouteErrorBoundary>
           </main>
         </div>
       </div>

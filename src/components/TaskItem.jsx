@@ -1,11 +1,115 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
-import { formatDate, formatRelativeDays, getDaysUntil } from '../utils/helpers.js'
+import { useState } from 'react'
+import { formatDate, formatRelativeDays, getDaysUntil, isValidIsoDate } from '../utils/helpers.js'
 import { TASK_STATUS } from '../utils/constants.js'
 
 // Élément individuel de la liste des tâches (Module 3, section 9.4) :
 // case à cocher, titre (barré si terminée), description, date JJ/MM/AAAA, badge statut/urgence, corbeille.
-// Props : task (objet tâche), onToggleStatus (callback id), onDelete (callback id), checkboxRef (ref facultative)
-function TaskItem({ task, onToggleStatus, onDelete, checkboxRef }) {
+// Props : task (objet tâche), onToggleStatus (callback id), onDelete (callback id),
+// onUpdate (callback id + changements, facultatif), checkboxRef (ref facultative)
+function TaskItem({ task, onToggleStatus, onDelete, onUpdate, checkboxRef }) {
+  // Mode édition : brouillon des champs modifiables et erreurs de validation
+  const [draft, setDraft] = useState(null)
+  const [errors, setErrors] = useState({})
+  const isEditing = draft !== null
+
+  function handleStartEdit() {
+    setDraft({
+      title: task.title,
+      description: task.description || '',
+      dueDate: task.dueDate || '',
+    })
+    setErrors({})
+  }
+
+  function handleCancelEdit() {
+    setDraft(null)
+    setErrors({})
+  }
+
+  // Mêmes règles que le formulaire d'ajout : titre et échéance obligatoires
+  function handleSaveEdit(e) {
+    e.preventDefault()
+    const newErrors = {}
+    if (!draft.title.trim()) {
+      newErrors.title = 'Le titre est obligatoire.'
+    }
+    if (!draft.dueDate) {
+      newErrors.dueDate = "L'échéance est obligatoire."
+    } else if (!isValidIsoDate(draft.dueDate)) {
+      newErrors.dueDate = 'Utilise une date valide (année sur 4 chiffres).'
+    }
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors)
+      return
+    }
+    onUpdate(task.id, {
+      title: draft.title.trim(),
+      description: draft.description.trim(),
+      dueDate: draft.dueDate,
+    })
+    setDraft(null)
+    setErrors({})
+  }
+
+  if (isEditing) {
+    const titleId = `task-edit-title-${task.id}`
+    const descriptionId = `task-edit-description-${task.id}`
+    const dueDateId = `task-edit-date-${task.id}`
+    return (
+      <form className="glass-inner task-row-item task-edit-form" onSubmit={handleSaveEdit} noValidate>
+        <div className="mb-2">
+          <label htmlFor={titleId} className="form-label small fw-semibold">
+            Titre
+          </label>
+          <input
+            id={titleId}
+            type="text"
+            className={`form-control ${errors.title ? 'is-invalid' : ''}`}
+            value={draft.title}
+            onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
+            autoFocus
+          />
+          {errors.title && <div className="invalid-feedback">{errors.title}</div>}
+        </div>
+        <div className="mb-2">
+          <label htmlFor={descriptionId} className="form-label small fw-semibold">
+            Description
+          </label>
+          <textarea
+            id={descriptionId}
+            className="form-control"
+            rows={2}
+            value={draft.description}
+            onChange={(e) => setDraft((prev) => ({ ...prev, description: e.target.value }))}
+          ></textarea>
+        </div>
+        <div className="mb-3">
+          <label htmlFor={dueDateId} className="form-label small fw-semibold">
+            Échéance
+          </label>
+          <input
+            id={dueDateId}
+            type="date"
+            className={`form-control ${errors.dueDate ? 'is-invalid' : ''}`}
+            value={draft.dueDate}
+            onChange={(e) => setDraft((prev) => ({ ...prev, dueDate: e.target.value }))}
+          />
+          {errors.dueDate && <div className="invalid-feedback">{errors.dueDate}</div>}
+        </div>
+        <div className="d-flex flex-wrap gap-2">
+          <button type="submit" className="btn-skillup">
+            <i className="bi bi-check2" aria-hidden="true"></i>
+            <span>Enregistrer</span>
+          </button>
+          <button type="button" className="btn-glass" onClick={handleCancelEdit}>
+            <span>Annuler</span>
+          </button>
+        </div>
+      </form>
+    )
+  }
+
   const isTerminee = task.status === TASK_STATUS.TERMINEE
   const formattedDueDate = formatDate(task.dueDate)
   const daysUntil = !isTerminee ? getDaysUntil(task.dueDate) : null
@@ -80,6 +184,19 @@ function TaskItem({ task, onToggleStatus, onDelete, checkboxRef }) {
             )}
           </div>
         </div>
+
+        {/* Bouton modifier (si la page le permet) */}
+        {typeof onUpdate === 'function' && (
+          <button
+            type="button"
+            className="btn-trash btn-task-edit flex-shrink-0"
+            onClick={handleStartEdit}
+            aria-label={`Modifier la tâche ${task.title}`}
+            title="Modifier la tâche"
+          >
+            <i className="bi bi-pencil" aria-hidden="true"></i>
+          </button>
+        )}
 
         {/* Bouton corbeille */}
         <button

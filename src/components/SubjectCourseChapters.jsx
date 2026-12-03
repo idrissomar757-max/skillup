@@ -54,7 +54,7 @@ function SubjectCourseChapters({
         `Chapitre ${String(nextCh.order || nextPos + 1).padStart(2, '0')}`,
         language,
       )
-      setLiveAnnouncement(`${chLabel} : ${nextCh.title}`)
+      setLiveAnnouncement(`${chLabel} : ${translateText(nextCh.title || '', language)}`)
     }
   }
 
@@ -148,7 +148,9 @@ function SubjectCourseChapters({
           <div className="eyebrow mb-1">Cours structuré</div>
           <h2 id={headingId} className="h5 fw-bold mb-1">
             <span>Chapitres de référence</span>
-            {subjectTitle ? <span translate="no">{` — ${subjectTitle}`}</span> : null}
+            {subjectTitle ? (
+              <span translate="no">{` — ${translateText(subjectTitle, language)}`}</span>
+            ) : null}
           </h2>
           <p className="text-muted-skillup small mb-0">
             Explore chaque chapitre pas à pas : définition, explication approfondie, exemple concret et points clés.

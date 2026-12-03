@@ -214,7 +214,7 @@ export function resolveSafeCourseProfile(rawInput, options = {}) {
 
 // Construit l'URL paramétrée vers un autre sujet en préservant la provenance (?from= et ?fromHome=)
 export function buildSubjectUrl(topic, { fromId = '', homeOrigin = '' } = {}) {
-  const params = [`sujet=${encodeURIComponent(topic)}`]
+  const params = [`fiche=${encodeURIComponent(topic)}`]
   if (fromId) {
     params[params.length] = `from=${encodeURIComponent(fromId)}`
   }

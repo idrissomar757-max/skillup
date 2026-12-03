@@ -1168,6 +1168,10 @@
     min-height: 44px;
   }
 
+  .resources-sort .form-select {
+    min-height: 44px;
+  }
+
   .task-check-wrap {
     min-width: 44px;
     min-height: 44px;

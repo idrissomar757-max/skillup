@@ -1321,7 +1321,7 @@ const BASE_CURATED_SUBJECTS = {
         description:
           'Gère routes, paramètres URL et lazy loading sans recharger la page.',
         keywords: ['useSearchParams', 'Link', 'Suspense'],
-        example: 'Afficher la vue sujet via /ressources?sujet=... dans les 6 routes.',
+        example: 'Afficher la vue sujet via /ressources?fiche=... dans les 6 routes.',
       },
     ],
     relatedTopics: ['JavaScript', 'Web development', 'Software engineering', 'Computer science'],

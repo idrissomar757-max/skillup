@@ -166,7 +166,7 @@ function ResourceCard({
             {visibleCardSubjects.map((sujet) => (
               <Link
                 key={sujet}
-                to={`/ressources?sujet=${encodeURIComponent(sujet)}&from=${encodeURIComponent(cleanResourceId)}`}
+                to={`/ressources?fiche=${encodeURIComponent(sujet)}&from=${encodeURIComponent(cleanResourceId)}`}
                 state={{
                   fromResource: { ...resource, subjects: allCardSubjects },
                   relatedSubjects: allCardSubjects,

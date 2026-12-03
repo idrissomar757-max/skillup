@@ -41,7 +41,7 @@ function SubjectHero({
                 className={`bi ${profile.isCurated ? 'bi-patch-check' : 'bi-cpu'} text-accent`}
                 aria-hidden="true"
               ></i>
-              <span>{profile.isCurated ? 'Cours curé' : 'Cours structuré'}</span>
+              <span>{profile.isCurated ? 'Cours curé' : 'Fiche générée automatiquement'}</span>
             </span>
             {showRawDescriptorBadge ? (
               <span className="pill-cat subject-raw-descriptor">
@@ -49,6 +49,16 @@ function SubjectHero({
               </span>
             ) : null}
           </div>
+
+          {!profile.isCurated ? (
+            <p className="subject-generated-note mb-2 d-flex align-items-baseline gap-1">
+              <i className="bi bi-info-circle flex-shrink-0" aria-hidden="true"></i>
+              <span>
+                Cette fiche est construite automatiquement à partir du sujet Open Library : vérifie
+                les notions dans les ouvrages proposés.
+              </span>
+            </p>
+          ) : null}
 
           <h1
             ref={heroTitleRef}

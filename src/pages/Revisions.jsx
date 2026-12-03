@@ -1,8 +1,9 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import TaskForm from '../components/TaskForm.jsx'
 import TaskItem from '../components/TaskItem.jsx'
+import UndoToast from '../components/UndoToast.jsx'
 import TaskFilter from '../components/TaskFilter.jsx'
 import ProgressBar from '../components/ProgressBar.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -15,6 +16,7 @@ const HORIZON_LABELS = {
   cette_semaine: 'Cette semaine',
   plus_tard: 'Plus tard',
 }
+const HORIZON_KEYS = ['en_retard', 'cette_semaine', 'plus_tard']
 
 function parseValidFilter(value) {
   if (
@@ -27,6 +29,17 @@ function parseValidFilter(value) {
   return null
 }
 
+// Tâche pré-remplie envoyée par « Planifier une révision » (Favoris, fiche ouvrage)
+function parsePrefillTask(value) {
+  if (!value || typeof value !== 'object' || typeof value.title !== 'string' || !value.title.trim()) {
+    return null
+  }
+  return {
+    title: value.title.trim().slice(0, 200),
+    description: typeof value.description === 'string' ? value.description.trim().slice(0, 500) : '',
+  }
+}
+
 function parseValidHorizon(value) {
   if (value === 'en_retard' || value === 'cette_semaine' || value === 'plus_tard') {
     return value
@@ -35,13 +48,27 @@ function parseValidHorizon(value) {
 }
 
 // Page de gestion des tâches de révision (Module 3, layout responsive section 9.5)
-// Props : taches, onAddTask, onToggleStatus, onDeleteTask
-function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
+// Props : taches, onAddTask, onToggleStatus, onDeleteTask, onUpdateTask, onRestoreTask
+function Revisions({
+  taches = [],
+  onAddTask,
+  onToggleStatus,
+  onDeleteTask,
+  onUpdateTask,
+  onRestoreTask,
+}) {
+  // Dernière tâche supprimée, gardée quelques secondes pour le bouton « Annuler »
+  const [lastDeleted, setLastDeleted] = useState(null)
+  const dismissUndo = useCallback(() => setLastDeleted(null), [])
+
   const location = useLocation()
   const navigate = useNavigate()
 
   const incomingFilter = parseValidFilter(location.state?.filter)
   const incomingHorizon = parseValidHorizon(location.state?.horizon)
+  const parsedPrefill = parsePrefillTask(location.state?.prefillTask)
+  // L'identifiant fixe la clé du formulaire : il n'est remonté qu'à l'arrivée d'une nouvelle tâche
+  const incomingPrefill = parsedPrefill ? { ...parsedPrefill, id: location.key } : null
   const resolvedIncomingFilter =
     incomingFilter || (incomingHorizon ? TASK_STATUS.EN_COURS : null)
   const resolvedIncomingHorizon =
@@ -52,6 +79,7 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
     navKey: location.key,
     filter: resolvedIncomingFilter || 'toutes',
     horizon: resolvedIncomingHorizon,
+    prefill: incomingPrefill,
   }))
   const [announcement, setAnnouncement] = useState('')
 
@@ -62,23 +90,24 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
   // Resynchronisation lors d'une nouvelle navigation avec state (pattern React 19 sans setState dans useEffect)
   if (
     viewState.navKey !== location.key &&
-    (incomingFilter !== null || incomingHorizon !== null)
+    (incomingFilter !== null || incomingHorizon !== null || incomingPrefill !== null)
   ) {
     setViewState({
       navKey: location.key,
       filter: resolvedIncomingFilter || 'toutes',
       horizon: resolvedIncomingHorizon,
+      prefill: incomingPrefill,
     })
   }
 
   // Consomme location.state pour qu'un F5 ne réapplique pas un ancien filtre
   useEffect(() => {
-    if (location.state?.filter || location.state?.horizon) {
+    if (location.state?.filter || location.state?.horizon || location.state?.prefillTask) {
       navigate(location.pathname, { replace: true, state: null })
     }
   }, [location.pathname, location.state, navigate])
 
-  const { filter, horizon } = viewState
+  const { filter, horizon, prefill } = viewState
   const activeHorizon = filter === TASK_STATUS.EN_COURS ? horizon : null
 
   // Calcul immuable de la liste filtrée et triée par échéance croissante sans muter l'état
@@ -145,40 +174,56 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
   }
 
   function handleFilterChange(nextFilter) {
-    setViewState({
+    setViewState((prev) => ({
+      ...prev,
       navKey: location.key,
       filter: nextFilter,
       horizon: null,
-    })
+    }))
   }
 
   function handleClearHorizon() {
+    if (!activeHorizon) {
+      return
+    }
     setViewState((prev) => ({
       ...prev,
       navKey: location.key,
       horizon: null,
     }))
     setAnnouncement("Filtre d'échéance retiré.")
-    const activeFilterBtn = listSectionRef.current?.querySelector('.filter-pill-btn.is-active')
-    if (activeFilterBtn) {
-      activeFilterBtn.focus()
-    } else {
-      listSectionRef.current?.focus()
-    }
   }
+
+  // F5 : n'affiche que les tâches en cours de l'horizon choisi
+  function handleSelectHorizon(nextHorizon) {
+    setViewState((prev) => ({
+      ...prev,
+      navKey: location.key,
+      filter: TASK_STATUS.EN_COURS,
+      horizon: nextHorizon,
+    }))
+    setAnnouncement(`Échéance : ${HORIZON_LABELS[nextHorizon]}.`)
+  }
+
+  // Nombre de tâches en cours par horizon, affiché dans chaque pastille
+  const tachesEnCours = taches.filter((t) => t.status === TASK_STATUS.EN_COURS)
+  const horizonCounts = Object.fromEntries(
+    HORIZON_KEYS.map((key) => [key, tachesEnCours.filter((t) => matchesTaskHorizon(t, key)).length]),
+  )
 
   function handleAddTask(nouvelleTache) {
     onAddTask(nouvelleTache)
-    if (
+    const mustResetFilter =
       filter === TASK_STATUS.TERMINEE ||
       (activeHorizon && !matchesTaskHorizon(nouvelleTache, activeHorizon))
-    ) {
-      setViewState({
-        navKey: location.key,
-        filter: 'toutes',
-        horizon: null,
-      })
-    }
+    // La tâche pré-remplie est utilisée : le formulaire redevient vide pour la suivante
+    setViewState((prev) => ({
+      ...prev,
+      navKey: location.key,
+      filter: mustResetFilter ? 'toutes' : prev.filter,
+      horizon: mustResetFilter ? null : prev.horizon,
+      prefill: null,
+    }))
     setAnnouncement(`Tâche « ${nouvelleTache.title} » ajoutée.`)
   }
 
@@ -215,7 +260,28 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
       targetTask ? `Tâche « ${targetTask.title} » supprimée.` : 'Tâche supprimée.',
     )
 
+    const fullIndex = taches.findIndex((t) => t.id === id)
+    if (fullIndex >= 0) {
+      setLastDeleted({ task: taches[fullIndex], index: fullIndex })
+    }
     onDeleteTask(id)
+  }
+
+  function handleUndoDelete() {
+    if (!lastDeleted || typeof onRestoreTask !== 'function') {
+      return
+    }
+    onRestoreTask(lastDeleted.task, lastDeleted.index)
+    setAnnouncement(`Tâche « ${lastDeleted.task.title} » restaurée.`)
+    setLastDeleted(null)
+  }
+
+  function handleUpdateTask(id, changes) {
+    if (typeof onUpdateTask !== 'function') {
+      return
+    }
+    onUpdateTask(id, changes)
+    setAnnouncement(`Tâche « ${changes.title} » modifiée.`)
   }
 
   // Progression calculée sur l'intégralité des tâches
@@ -237,7 +303,12 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
       {/* Sur mobile (< 576 px), le formulaire apparaît au-dessus de la liste (section 9.5) */}
       <div className="row g-4 align-items-start">
         <div className="col-12 col-lg-4">
-          <TaskForm onAddTask={handleAddTask} />
+          <TaskForm
+            key={prefill ? `prefill-${prefill.id}` : 'vide'}
+            onAddTask={handleAddTask}
+            initialTitle={prefill?.title}
+            initialDescription={prefill?.description}
+          />
         </div>
 
         <div className="col-12 col-lg-8">
@@ -254,17 +325,29 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
               <TaskFilter value={filter} onChange={handleFilterChange} />
             </div>
 
-            {activeHorizon && (
-              <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+            {/* F5 : filtre des tâches en cours par échéance (aussi ouvert depuis l'Accueil) */}
+            {filter !== TASK_STATUS.TERMINEE && (
+              <div className="task-horizon-pills" role="group" aria-label="Filtrer par échéance">
                 <button
                   type="button"
-                  className="resource-active-chip"
+                  className={`filter-pill-btn ${!activeHorizon ? 'is-active' : ''}`}
+                  aria-pressed={!activeHorizon}
                   onClick={handleClearHorizon}
-                  aria-label={`Retirer le filtre d'échéance : ${HORIZON_LABELS[activeHorizon]}`}
                 >
-                  <span>Échéance : {HORIZON_LABELS[activeHorizon]}</span>
-                  <i className="bi bi-x" aria-hidden="true"></i>
+                  Toutes les échéances
                 </button>
+                {HORIZON_KEYS.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`filter-pill-btn ${activeHorizon === key ? 'is-active' : ''}`}
+                    aria-pressed={activeHorizon === key}
+                    onClick={() => handleSelectHorizon(key)}
+                  >
+                    {HORIZON_LABELS[key]}
+                    <span className="ms-1 tabular-nums">({horizonCounts[key]})</span>
+                  </button>
+                ))}
               </div>
             )}
 
@@ -292,6 +375,7 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
                       task={task}
                       onToggleStatus={handleToggleStatus}
                       onDelete={handleDeleteTask}
+                      onUpdate={handleUpdateTask}
                       checkboxRef={(node) => registerCheckboxRef(task.id, node)}
                     />
                   </li>
@@ -301,6 +385,15 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
           </section>
         </div>
       </div>
+
+      {lastDeleted && (
+        <UndoToast
+          key={lastDeleted.task.id}
+          message="Tâche supprimée."
+          onUndo={handleUndoDelete}
+          onDismiss={dismissUndo}
+        />
+      )}
     </div>
   )
 }

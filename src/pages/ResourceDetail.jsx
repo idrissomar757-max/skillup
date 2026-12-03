@@ -1,10 +1,11 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Spinner from '../components/Spinner.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import PlanRevisionButton from '../components/PlanRevisionButton.jsx'
 import {
   getAuthorName,
   getOpenLibraryErrorMessage,
@@ -72,6 +73,13 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
   const [notFound, setNotFound] = useState(false)
   const [loadedUrl, setLoadedUrl] = useState(null)
   const [failedUrl, setFailedUrl] = useState(null)
+  const [retryCount, setRetryCount] = useState(0)
+  const retriedIdRef = useRef('')
+
+  function handleRetry() {
+    retriedIdRef.current = id || ''
+    setRetryCount((count) => count + 1)
+  }
 
   // Retour à la page précédente, ou au catalogue si l'URL a été ouverte directement dans un nouvel onglet
   function handleBack() {
@@ -92,8 +100,10 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
       setWork(null)
       setAuthorName(auteurInitial)
 
+      const bypassCache = retriedIdRef.current === (id || '')
+
       try {
-        const details = await getWorkDetails(id, controller.signal)
+        const details = await getWorkDetails(id, controller.signal, { bypassCache })
         if (controller.signal.aborted) {
           return
         }
@@ -107,6 +117,7 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
           for (const authorKey of authorKeys) {
             try {
               const resolvedName = await getAuthorName(authorKey, controller.signal, {
+                bypassCache,
               })
               if (controller.signal.aborted) {
                 return
@@ -125,6 +136,7 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
         if (controller.signal.aborted) {
           return
         }
+        retriedIdRef.current = ''
         setAuthorName(auteur || 'Auteur inconnu')
         setIsLoading(false)
       } catch (err) {
@@ -143,7 +155,7 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
     chargerDetails()
 
     return () => controller.abort()
-  }, [id, auteurInitial])
+  }, [id, auteurInitial, retryCount])
 
   if (isLoading) {
     return (
@@ -177,6 +189,12 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
           }
         >
           <div className="d-flex flex-wrap justify-content-center gap-2">
+            {!notFound && error ? (
+              <button type="button" className="btn-glass" onClick={handleRetry}>
+                <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+                <span>Réessayer</span>
+              </button>
+            ) : null}
             <Link to="/ressources" className="btn-snow">
               <i className="bi bi-arrow-left" aria-hidden="true"></i>
               <span>Retour aux ressources</span>
@@ -282,7 +300,6 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
                   key={coverUrl}
                   src={coverUrl}
                   alt={`Couverture de ${titre}`}
-                  translate="no"
                   className={`detail-cover-img ${imgLoaded ? 'is-loaded' : ''}`}
                   decoding="async"
                   onLoad={(e) => {
@@ -338,6 +355,8 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
                 <i className="bi bi-stars text-accent" aria-hidden="true"></i>
                 <span>Étudier avec l&apos;Assistant IA</span>
               </Link>
+              {/* F1 : crée une tâche de révision pré-remplie pour cet ouvrage */}
+              <PlanRevisionButton resource={normalizedForFavorite} />
             </div>
 
             <div className="home-divider pt-4 mb-4">
@@ -366,7 +385,7 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
                 {sujets.map((sujet) => (
                   <Link
                     key={sujet}
-                    to={`/ressources?sujet=${encodeURIComponent(sujet)}&from=${encodeURIComponent(cleanId)}`}
+                    to={`/ressources?fiche=${encodeURIComponent(sujet)}&from=${encodeURIComponent(cleanId)}`}
                     state={{
                       fromResource: {
                         id: cleanId,

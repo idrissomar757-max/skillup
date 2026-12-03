@@ -35,7 +35,7 @@ import {
 import SubjectResourcesSection from './subject/SubjectResourcesSection.jsx'
 import SubjectHero from './subject/SubjectHero.jsx'
 
-// Page complète de cours d'un sujet (sans 7e route, montée dans /ressources?sujet=...)
+// Page complète de cours d'un sujet (sans 7e route, montée dans /ressources?fiche=...)
 // Props : rawSubject, fromWorkId, fromHome, returnSection, subjectTrail, fromResource, relatedSubjects, isFavorite, onToggleFavorite
 function SubjectDetailView({
   rawSubject,
@@ -99,8 +99,15 @@ function SubjectDetailView({
   const [resources, setResources] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [retryCount, setRetryCount] = useState(0)
+  const retriedSubjectRef = useRef('')
   const [isExportingPng, setIsExportingPng] = useState(false)
   const [exportNotice, setExportNotice] = useState('')
+
+  function handleRetryResources() {
+    retriedSubjectRef.current = profile.slug || '__retry__'
+    setRetryCount((count) => count + 1)
+  }
 
   const lastRecordedSlugRef = useRef('')
   const currentSlug = profile.slug
@@ -114,7 +121,7 @@ function SubjectDetailView({
 
   // Enregistre la date de dernière visite une seule fois par montage de sujet
   useEffect(() => {
-    if (!currentSlug || lastRecordedSlugRef.current === currentSlug) {
+    if (!currentSlug || profile.isOffTopic || lastRecordedSlugRef.current === currentSlug) {
       return
     }
     lastRecordedSlugRef.current = currentSlug
@@ -137,7 +144,7 @@ function SubjectDetailView({
         },
       })
     })
-  }, [currentSlug, currentDisplayTitle, setSubjectProgress])
+  }, [currentSlug, currentDisplayTitle, profile.isOffTopic, setSubjectProgress])
 
   // Charge les documents et ressources Open Library associés au sujet avec stratégie multi-paliers
   useEffect(() => {
@@ -146,6 +153,7 @@ function SubjectDetailView({
     async function chargerRessourcesSujet() {
       setIsLoading(true)
       setError(null)
+      const bypassCache = retriedSubjectRef.current === (profile.slug || '__retry__')
       try {
         const docs = await getSubjectResources({
           rawSubject: profile.rawSubject,
@@ -153,10 +161,12 @@ function SubjectDetailView({
           fallbackQuery: profile.fallbackQuery,
           limit: 8,
           signal: controller.signal,
+          bypassCache,
         })
         if (controller.signal.aborted) {
           return
         }
+        retriedSubjectRef.current = ''
 
         const normalized = docs
           .map((doc) => normalizeResource(doc, ''))
@@ -185,7 +195,7 @@ function SubjectDetailView({
     chargerRessourcesSujet()
 
     return () => controller.abort()
-  }, [profile.rawSubject, profile.searchQuery, profile.fallbackQuery])
+  }, [profile.slug, profile.rawSubject, profile.searchQuery, profile.fallbackQuery, retryCount])
 
   const activePlate = gallery.find((plate) => plate.id === selectedPlateId) || gallery[0] || null
   const activeCleanSvg =
@@ -343,7 +353,7 @@ function SubjectDetailView({
               className="btn-snow text-decoration-none subject-back-btn subject-origin-link"
             >
               <i className="bi bi-arrow-left" aria-hidden="true"></i>
-              <span>Retour à « {previousTrailSubject} »</span>
+              <span>{`Retour à « ${previousTrailSubject} »`}</span>
             </Link>
           ) : cleanFromId ? (
             <Link
@@ -408,6 +418,37 @@ function SubjectDetailView({
             <span>Haut de page</span>
           </button>
         ) : null}
+      </div>
+    )
+  }
+
+  // Sujet hors des domaines couverts (ex. « Gardening ») : pas de fiche de cours générée
+  if (profile.isOffTopic) {
+    return (
+      <div className="py-1">
+        <div className="subject-course-topbar mb-3">{renderReturnControls(false)}</div>
+        <section className="glass p-4 subject-offtopic" aria-labelledby="subject-hero-title">
+          <h1
+            ref={heroTitleRef}
+            tabIndex={-1}
+            id="subject-hero-title"
+            className="h3 fw-bold mb-2"
+          >
+            {profile.displayTitle}
+          </h1>
+          <p className="text-muted-skillup mb-3">
+            Pas de fiche de cours pour ce sujet : SkillUp ne couvre que les domaines de
+            l&apos;informatique. Tu peux quand même chercher des ouvrages sur ce thème dans le
+            catalogue.
+          </p>
+          <Link
+            to={`/ressources?q=${encodeURIComponent(profile.displayTitle)}`}
+            className="btn-skillup text-decoration-none"
+          >
+            <i className="bi bi-search" aria-hidden="true"></i>
+            <span>Chercher des ouvrages sur ce sujet</span>
+          </Link>
+        </section>
       </div>
     )
   }
@@ -666,6 +707,7 @@ function SubjectDetailView({
         isLoading={isLoading}
         nextTopics={nextTopics}
         nextTrail={nextTrail}
+        onRetry={handleRetryResources}
         onToggleFavorite={onToggleFavorite}
         profile={profile}
         relatedSubjects={relatedSubjects}

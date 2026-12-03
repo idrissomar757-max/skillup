@@ -1,0 +1,224 @@
+/* Fonctionnalités de la Phase 3 : planifier une révision (F1), tri et « Charger plus » du catalogue (F2),
+   filtre des tâches par échéance (F5). Les couleurs viennent des variables du thème (sombre et clair). */
+
+/* F1 — Bouton « Planifier une révision » (sous une carte favorite et sur la fiche d'un ouvrage) */
+.plan-revision-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-inner-bg);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-skillup),
+    color var(--dur-fast) var(--ease-skillup);
+}
+
+.plan-revision-btn:hover {
+  border-color: var(--accent-500);
+  color: var(--accent-text);
+}
+
+.plan-revision-btn:focus-visible {
+  outline: 2px solid var(--accent-500);
+  outline-offset: 2px;
+}
+
+.plan-revision-btn .bi {
+  color: var(--accent-text);
+}
+
+/* F2 — Barre de tri et bouton « Charger plus » du catalogue */
+.resources-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.resources-sort .form-select {
+  width: auto;
+  min-height: 38px;
+  padding-block: 0.3rem;
+  padding-inline: 0.85rem 2.25rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--glass-inner-bg);
+  border-color: var(--glass-border);
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.resources-sort .form-select:focus {
+  border-color: var(--accent-500);
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 5px rgba(255, 107, 44, 0.3);
+}
+
+.resources-sort .form-select:focus-visible {
+  border-color: var(--accent-500);
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 5px rgba(255, 107, 44, 0.45);
+}
+
+.resources-sort .form-select option {
+  background-color: var(--surface-solid);
+  color: var(--text);
+}
+
+html[dir='rtl'] .resources-sort .form-select {
+  background-position: left 0.75rem center;
+}
+
+:root[data-theme='light'] .resources-sort .form-select {
+  color-scheme: light;
+}
+
+.resources-load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+/* F5 — Filtre des tâches en cours par échéance */
+.task-horizon-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.task-horizon-pills .filter-pill-btn {
+  border: 1px solid var(--glass-border);
+}
+
+.task-horizon-pills .filter-pill-btn.is-active {
+  border-color: var(--accent-500);
+}
+
+/* Mention des fiches sujet générées automatiquement (non curées) */
+.subject-generated-note {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+/* Accueil : étapes de démarrage pour un nouvel utilisateur */
+.home-start-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: start-step;
+}
+
+.home-start-step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md, 14px);
+  background: var(--glass-inner-bg);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.home-start-step::before {
+  counter-increment: start-step;
+  content: counter(start-step);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--accent-500);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.home-start-step:hover {
+  border-color: var(--accent-500);
+}
+
+.home-start-step .bi {
+  color: var(--accent-text);
+}
+
+/* Message « supprimé · Rétablir » après une suppression (tâche ou favori) */
+.undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-radius: 999px;
+}
+
+.undo-toast-text {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.undo-toast-btn,
+.undo-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.9rem;
+}
+
+.undo-toast-btn {
+  padding: 0 0.85rem;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.undo-toast-close {
+  width: 36px;
+}
+
+.undo-toast-btn:hover,
+.undo-toast-close:hover {
+  background: rgba(127, 127, 127, 0.15);
+}
+
+.undo-toast-btn:focus-visible,
+.undo-toast-close:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Au-dessus de la barre d'onglets mobile */
+@media (max-width: 575.98px) {
+  .undo-toast {
+    bottom: 5.75rem;
+  }
+}
+
+/* Formulaire de modification d'une tâche */
+.task-edit-form {
+  display: block;
+}

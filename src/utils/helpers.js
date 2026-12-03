@@ -661,7 +661,7 @@ function normalizeMatchText(value) {
 function buildCourseSubjectPath(subject, origin = 'focus') {
   const cleanSubject =
     typeof subject === 'string' && subject.trim() ? subject.trim() : 'Science informatique'
-  const basePath = `/ressources?sujet=${encodeURIComponent(cleanSubject)}`
+  const basePath = `/ressources?fiche=${encodeURIComponent(cleanSubject)}`
   return origin ? `${basePath}&fromHome=${encodeURIComponent(origin)}` : basePath
 }
 
@@ -893,7 +893,17 @@ export function sanitizeFlashQuizStats(raw) {
   }
 }
 
-const FORBIDDEN_PROGRESS_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+const FORBIDDEN_PROGRESS_KEYS = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+  'toString',
+  'valueOf',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  'propertyIsEnumerable',
+  'toLocaleString',
+])
 
 // Valide une date ISO calendrier ("YYYY-MM-DD") ou un horodatage ISO-8601 complet.
 function sanitizeIsoTimestampOrDate(rawValue) {
@@ -927,7 +937,12 @@ export function sanitizeSubjectProgress(raw) {
 
   for (const [rawSlug, entry] of Object.entries(raw)) {
     const cleanSlug = typeof rawSlug === 'string' ? rawSlug.trim() : ''
-    if (!cleanSlug || cleanSlug.length > 80 || FORBIDDEN_PROGRESS_KEYS.has(cleanSlug)) {
+    if (
+      !cleanSlug ||
+      cleanSlug.length > 80 ||
+      FORBIDDEN_PROGRESS_KEYS.has(cleanSlug) ||
+      Object.hasOwn(Object.prototype, cleanSlug)
+    ) {
       continue
     }
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {

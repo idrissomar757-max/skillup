@@ -11,6 +11,7 @@ import './styles/assistant.css'
 import './styles/studio.css'
 import './styles/home.css'
 import './styles/subject.css'
+import './styles/features.css'
 import App from './App.jsx'
 import { LanguageProvider } from './i18n/LanguageContext.jsx'
 

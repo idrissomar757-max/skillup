@@ -33,7 +33,7 @@ function FocusQuizTab({
       <div className="home-flashquiz-top">
         <div className="d-flex flex-wrap align-items-center gap-2">
           <Link
-            to={`/ressources?sujet=${encodeURIComponent(quizContextCourseSubject)}&fromHome=focus`}
+            to={`/ressources?fiche=${encodeURIComponent(quizContextCourseSubject)}&fromHome=focus`}
             state={{ fromHome: true, returnSection: 'home-section-focus' }}
             className="badge-categorie text-decoration-none"
             aria-label={`Ouvrir le cours ${quizContextCourseSubject} (${quizDeck.matchedContextLabel || 'Mix informatique complet'})`}
@@ -74,7 +74,7 @@ function FocusQuizTab({
                 Question {safeQuizIdx + 1} / {quizQuestions.length}
               </span>
               <Link
-                to={`/ressources?sujet=${encodeURIComponent(currentQuestion.axisLabel)}&fromHome=focus`}
+                to={`/ressources?fiche=${encodeURIComponent(currentQuestion.axisLabel)}&fromHome=focus`}
                 state={{ fromHome: true, returnSection: 'home-section-focus' }}
                 className="link-accent fw-semibold"
                 title={`Ouvrir le cours ${currentQuestion.axisLabel}`}

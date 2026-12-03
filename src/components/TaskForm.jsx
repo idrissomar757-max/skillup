@@ -1,17 +1,25 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TASK_STATUS } from '../utils/constants.js'
 import { isValidIsoDate } from '../utils/helpers.js'
 
 // Formulaire contrôlé d'ajout d'une tâche de révision (Module 3, charte section 9.4)
-// Props : onAddTask (callback recevant la nouvelle tâche créée)
-function TaskForm({ onAddTask }) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+// Props : onAddTask (callback recevant la nouvelle tâche créée),
+// initialTitle / initialDescription (pré-remplissage depuis « Planifier une révision »)
+function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
+  const [title, setTitle] = useState(initialTitle)
+  const [description, setDescription] = useState(initialDescription)
   const [dueDate, setDueDate] = useState('')
   const [errors, setErrors] = useState({})
   const titleInputRef = useRef(null)
   const dueDateInputRef = useRef(null)
+
+  // Formulaire pré-rempli : il ne reste qu'à choisir l'échéance, on y place donc le focus
+  useEffect(() => {
+    if (initialTitle) {
+      dueDateInputRef.current?.focus()
+    }
+  }, [initialTitle])
 
   function handleOpenDatePicker() {
     const input = dueDateInputRef.current

@@ -1,13 +1,18 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ResourceCard from '../components/ResourceCard.jsx'
 import EmptyState from '../components/EmptyState.jsx'
+import PlanRevisionButton from '../components/PlanRevisionButton.jsx'
+import UndoToast from '../components/UndoToast.jsx'
 
 // Page des ressources favorites (Module 2, réutilise ResourceCard, grille 1/2/3/4 colonnes §9.5)
-// Props : favoris (tableau des ressources favorites), isFavorite, onToggleFavorite
-function Favorites({ favoris = [], isFavorite, onToggleFavorite }) {
+// Props : favoris (tableau des ressources favorites), isFavorite, onToggleFavorite, onRestoreFavorite
+function Favorites({ favoris = [], isFavorite, onToggleFavorite, onRestoreFavorite }) {
   const [announcement, setAnnouncement] = useState('')
+  // Dernier favori retiré, gardé quelques secondes pour le bouton « Annuler »
+  const [lastRemoved, setLastRemoved] = useState(null)
+  const dismissUndo = useCallback(() => setLastRemoved(null), [])
   const cardRefs = useRef(new Map())
   const emptyCtaRef = useRef(null)
   const pendingFocusIdRef = useRef(null)
@@ -60,9 +65,20 @@ function Favorites({ favoris = [], isFavorite, onToggleFavorite }) {
       setAnnouncement(`« ${safeTitle} » retiré des favoris.`)
       pendingFocusIdRef.current =
         validFavoris[index + 1]?.id ?? validFavoris[index - 1]?.id ?? '__EMPTY__'
+      const fullIndex = favoris.findIndex((f) => f?.id === resource.id)
+      setLastRemoved({ resource, index: fullIndex >= 0 ? fullIndex : index })
     }
 
     onToggleFavorite(resource)
+  }
+
+  function handleUndoRemove() {
+    if (!lastRemoved || typeof onRestoreFavorite !== 'function') {
+      return
+    }
+    onRestoreFavorite(lastRemoved.resource, lastRemoved.index)
+    setAnnouncement('Favori restauré.')
+    setLastRemoved(null)
   }
 
   return (
@@ -114,6 +130,8 @@ function Favorites({ favoris = [], isFavorite, onToggleFavorite }) {
                   isFavorite={isFavorite ? isFavorite(resource.id) : true}
                   onToggleFavorite={(item) => handleToggleFavorite(item, index)}
                 />
+                {/* F1 : crée une tâche de révision pré-remplie pour cet ouvrage */}
+                <PlanRevisionButton resource={resource} className="w-100 mt-2" />
               </div>
             ))}
           </div>
@@ -132,6 +150,15 @@ function Favorites({ favoris = [], isFavorite, onToggleFavorite }) {
             </Link>
           </div>
         </>
+      )}
+
+      {lastRemoved && (
+        <UndoToast
+          key={lastRemoved.resource.id}
+          message="Favori retiré."
+          onUndo={handleUndoRemove}
+          onDismiss={dismissUndo}
+        />
       )}
     </div>
   )

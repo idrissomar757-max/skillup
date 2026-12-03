@@ -1,5 +1,8 @@
 /* Composants partagés : boutons, cartes, catalogue, fiche ouvrage, tâches de révision */
 
+/* Boutons pilules SkillUp (section 9.4 & SkillUp — Écrans) */
+.btn-skillup,
+.btn-glass,
 .btn-snow {
   display: inline-flex;
   align-items: center;

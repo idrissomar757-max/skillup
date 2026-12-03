@@ -16,18 +16,20 @@ const STEP_TONES = [
   { stroke: 'var(--accent-text)', fill: 'rgba(255, 154, 94, 0.15)', text: 'var(--accent-ink)' },
 ]
 
-function truncateSvgLabel(text, maxLen = 19) {
+function truncateSvgLabel(text, maxLen = 18) {
   const clean = typeof text === 'string' ? text.trim() : ''
-  if (clean.length <= maxLen) {
+  const chars = Array.from(clean)
+  if (chars.length <= maxLen) {
     return clean
   }
-  return `${clean.slice(0, maxLen - 1)}…`
+  return `${chars.slice(0, maxLen - 1).join('')}…`
 }
 
 // Diagramme interactif de flux / architecture / comparatif (SVG déclaratif + tableau comparatif)
 // Props : flowDiagram ({ title, subtitle, mode, steps, comparisons }), subjectTitle
 function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
   const { language } = useLanguage()
+  const isRtl = language === 'ar'
   const headingId = useId()
   const gridId = `flow-grid-${headingId.replace(/:/g, '')}`
 
@@ -50,7 +52,11 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
   function handleSelectStep(step, pos) {
     setSelectedStepId(step.id)
     const stepText = translateText(step.stepLabel || `Étape ${pos + 1}`, language)
-    setFlowAnnouncement(`${stepText} — ${step.title}. ${step.detail || ''}`)
+    const stepTitle = translateText(step.title || '', language)
+    const stepDetail = translateText(step.detail || '', language)
+    setFlowAnnouncement(
+      stepDetail ? `${stepText} — ${stepTitle}. ${stepDetail}` : `${stepText} — ${stepTitle}`,
+    )
   }
 
   return (
@@ -63,7 +69,9 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
         <div>
           <div className="eyebrow mb-1">
             <span>{modeLabel}</span>
-            {subjectTitle ? <span translate="no">{` · ${subjectTitle}`}</span> : null}
+            {subjectTitle ? (
+              <span translate="no">{` · ${translateText(subjectTitle, language)}`}</span>
+            ) : null}
           </div>
           <h2 id={headingId} className="h5 fw-bold mb-1">
             {flowDiagram.title || 'Pipeline et architecture du sujet'}
@@ -134,7 +142,9 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
               const nextX = x + nodeW
               const arrowEndX = nextX + gap - 4
               const svgStepLabel = translateText(step.stepLabel || `Étape ${pos + 1}`, language)
+              const svgStepTitle = translateText(step.title || '', language)
               const svgMetricTag = translateText(step.metricTag || 'Étape clé', language)
+              const stepTextX = isRtl ? x + nodeW - 14 : x + 14
 
               return (
                 <g key={`flow-svg-${step.id}`}>
@@ -159,6 +169,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
                     className="subject-diagram-node"
                     onClick={() => handleSelectStep(step, pos)}
                   >
+                    <title>{`${svgStepLabel} — ${svgStepTitle}${svgMetricTag ? ` (${svgMetricTag})` : ''}`}</title>
                     <rect
                       x={x}
                       y={y}
@@ -170,8 +181,11 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
                       strokeWidth={isSelected ? '2.2' : '1.2'}
                     />
                     <text
-                      x={x + 14}
+                      x={stepTextX}
                       y={y + 26}
+                      textAnchor="start"
+                      direction={isRtl ? 'rtl' : 'ltr'}
+                      unicodeBidi="plaintext"
                       fill={tone.text}
                       fontSize="11"
                       fontWeight="700"
@@ -179,17 +193,23 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
                       {truncateSvgLabel(svgStepLabel, 22)}
                     </text>
                     <text
-                      x={x + 14}
+                      x={stepTextX}
                       y={y + 52}
+                      textAnchor="start"
+                      direction={isRtl ? 'rtl' : 'ltr'}
+                      unicodeBidi="plaintext"
                       fill="var(--diagram-text)"
                       fontSize="14"
                       fontWeight="700"
                     >
-                      {truncateSvgLabel(step.title, 20)}
+                      {truncateSvgLabel(svgStepTitle, 18)}
                     </text>
                     <text
-                      x={x + 14}
+                      x={stepTextX}
                       y={y + 82}
+                      textAnchor="start"
+                      direction={isRtl ? 'rtl' : 'ltr'}
+                      unicodeBidi="plaintext"
                       fill="var(--mint)"
                       fontSize="11"
                       fontWeight="600"
@@ -232,7 +252,9 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
                 <span className="fw-bold text-white">
                   <span>{activeStep.stepLabel || `Étape ${activePos + 1}`}</span>
-                  <span translate="no">{` — ${activeStep.title}`}</span>
+                  {activeStep.title ? (
+                    <span translate="no">{` — ${translateText(activeStep.title, language)}`}</span>
+                  ) : null}
                 </span>
                 {activeStep.metricTag ? (
                   <span className="subject-flow-metric-tag mt-0">{activeStep.metricTag}</span>

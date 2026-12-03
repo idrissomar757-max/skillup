@@ -49,48 +49,6 @@ const QUICK_DOMAINS = DOMAINS.filter((d) =>
   ['programming', 'javascript', 'databases', 'artificial intelligence'].includes(d.value),
 )
 
-// Chapitres de navigation rapide au scroll (inspirés de la vidéo Immersive)
-const HOME_CHAPTERS = [
-  { id: 'home-section-hero', num: '01', label: 'Accueil & Hero' },
-  { id: 'home-section-dashboard', num: '02', label: 'Tableau de bord' },
-  { id: 'home-section-focus', num: '03', label: 'Focus & Analytics' },
-  { id: 'home-section-playground', num: '04', label: 'Playground IA' },
-  { id: 'home-section-courses', num: '05', label: 'Cours populaires' },
-  { id: 'home-section-faq', num: '06', label: 'FAQ & Studio' },
-]
-
-// Les 4 piliers pédagogiques sous le Hero (inspirés de la maquette Learnify)
-const SKILLUP_PILLARS = [
-  {
-    uid: 'pillar-catalog',
-    icon: 'bi-book-half',
-    title: 'Catalogue Open Library',
-    desc: 'Explore des milliers de livres techniques avec cache instantané.',
-    to: '/ressources',
-  },
-  {
-    uid: 'pillar-planner',
-    icon: 'bi-calendar2-check',
-    title: 'Apprends à ton rythme',
-    desc: 'Organise tes révisions par échéance avec suivi temps réel.',
-    to: '/revisions',
-  },
-  {
-    uid: 'pillar-tutor',
-    icon: 'bi-cpu',
-    title: 'Tuteur IA Contextuel',
-    desc: 'Pose tes questions reliées à tes favoris et à tes tâches.',
-    to: '/assistant',
-  },
-  {
-    uid: 'pillar-studio',
-    icon: 'bi-collection-play',
-    title: 'Studio 10 Formats',
-    desc: 'Quiz, Flashcards, Audio, Schémas .png et Vidéos .webm HD.',
-    to: '/assistant',
-  },
-]
-
 // Anneau de progression SVG bicolore (Taste Rules bklit-ui-design : tokens CSS, useId, 1 couche décorative)
 function HomeProgressRing({ pourcentage, terminees, enCours, total }) {
   const rawId = useId().replace(/:/g, '')
@@ -264,7 +222,6 @@ function Home({
   const [quickQuery, setQuickQuery] = useState('')
   const [referenceDate, setReferenceDate] = useState(() => new Date())
   const [assistantSummary, setAssistantSummary] = useState(() => getAssistantActivitySummary())
-  const [activeChapterId, setActiveChapterId] = useState(HOME_CHAPTERS[0].id)
 
   // Rafraîchit la date du jour (si minuit est passé) et le résumé Assistant au retour sur l'onglet
   useEffect(() => {
@@ -319,9 +276,6 @@ function Home({
       if (!target) {
         return
       }
-      if (HOME_CHAPTERS.some((ch) => ch.id === targetId)) {
-        setActiveChapterId(targetId)
-      }
       const prefersReduced =
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
@@ -332,36 +286,6 @@ function Home({
     })
     return () => window.cancelAnimationFrame(rafId)
   }, [location.hash, location.state])
-
-  // Observation du défilement pour mettre à jour le chapitre actif dans le rail de navigation
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
-      return undefined
-    }
-    const sectionElements = HOME_CHAPTERS.map((ch) => document.getElementById(ch.id)).filter(
-      Boolean,
-    )
-    if (sectionElements.length === 0) {
-      return undefined
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting && entry.target?.id) {
-            setActiveChapterId(entry.target.id)
-            break
-          }
-        }
-      },
-      { threshold: 0.22, rootMargin: '-80px 0px -45% 0px' },
-    )
-
-    for (const el of sectionElements) {
-      observer.observe(el)
-    }
-    return () => observer.disconnect()
-  }, [])
 
   const todayLabel = formatTodayFrench(referenceDate)
   const { terminees, total, pourcentage } = getProgress(taches)
@@ -381,6 +305,7 @@ function Home({
     }
   }, null)
 
+  const isNewUser = total === 0 && favoris.length === 0
   const nextTask = upcomingTasks[0] || null
   const nextTaskDays = nextTask ? getDaysUntil(nextTask.dueDate, referenceDate) : null
   const nextTaskRelativeLabel = formatRelativeDays(nextTaskDays)
@@ -430,9 +355,8 @@ function Home({
     }
   }
 
-  // Navigation fluide vers un chapitre au clic sur le rail de chapitres
-  function handleJumpToChapter(chapterId) {
-    setActiveChapterId(chapterId)
+  // Défilement fluide vers une section de la page (ex. le minuteur Focus)
+  function scrollToSection(chapterId) {
     const target = document.getElementById(chapterId)
     if (target) {
       const prefersReduced =
@@ -445,7 +369,7 @@ function Home({
   // Clic sur "Session Focus ▶" dans le Hero : descend vers le Cockpit Focus et démarre le minuteur sans remontage
   function handleLaunchFocusSession() {
     focusControllerRef.current?.focusAndStart()
-    handleJumpToChapter('home-section-focus')
+    scrollToSection('home-section-focus')
   }
 
   const totalTasksSubtitle =
@@ -470,28 +394,6 @@ function Home({
       <div className="home-diagonal-beam" aria-hidden="true"></div>
       <div className="home-grid-backdrop" aria-hidden="true"></div>
 
-      {/* Rail horizontal de navigation rapide par chapitres au scroll (◇ 01 à ◇ 06) */}
-      <nav aria-label="Chapitres de la page d'accueil" className="home-chapter-rail mb-4">
-        {HOME_CHAPTERS.map((chapterItem) => {
-          const isCurrent = activeChapterId === chapterItem.id
-          return (
-            <button
-              key={chapterItem.id}
-              type="button"
-              className={`home-chapter-pill ${isCurrent ? 'is-active' : ''}`}
-              onClick={() => handleJumpToChapter(chapterItem.id)}
-              aria-current={isCurrent ? 'location' : undefined}
-            >
-              <span className="home-chapter-diamond" aria-hidden="true">
-                ◇
-              </span>
-              <span className="tabular-nums fw-bold">{chapterItem.num}</span>
-              <span>{chapterItem.label}</span>
-            </button>
-          )
-        })}
-      </nav>
-
       {/* ◇ 01 · Présentation et aperçu de l'activité */}
       <section
         id="home-section-hero"
@@ -502,24 +404,13 @@ function Home({
           {/* Colonne gauche éditoriale */}
           <div className="col-12 col-lg-7">
             <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <span className="home-chapter-tag">
-                <span className="home-chapter-diamond" aria-hidden="true">
-                  ◇
-                </span>
-                <span className="tabular-nums">01</span>
-                <span>· COCKPIT PÉDAGOGIQUE</span>
-              </span>
-              <span className="eyebrow">· {todayLabel}</span>
+              <span className="eyebrow">{todayLabel}</span>
             </div>
 
             <h1 className="page-title mb-2">Ton tableau de bord</h1>
-            <p className="home-hero-display mb-3">
-              Développe tes compétences.{' '}
-              <span className="home-hero-accent">Propulse ton avenir.</span>
-            </p>
             <p className="page-subtitle mb-3" style={{ maxWidth: '580px' }}>
-              Explore des milliers d&apos;ouvrages Open Library, maîtrise tes échéances de révision
-              et transforme tes cours en quiz, schémas et capsules vidéo avec l&apos;Assistant IA.
+              SkillUp t&apos;aide à trouver des ouvrages, à garder tes favoris, à planifier tes
+              révisions et à poser tes questions à un assistant IA.
             </p>
 
             {nextTask && (
@@ -631,11 +522,16 @@ function Home({
                     )}
                   </div>
                   <Link
-                    to={`/ressources?sujet=${encodeURIComponent(resumeSubject.title)}&fromHome=resume`}
+                    to={`/ressources?fiche=${encodeURIComponent(resumeSubject.title)}&fromHome=resume`}
                     state={{ returnSection: 'home-section-hero' }}
                     className="btn-skillup mt-auto text-decoration-none"
                   >
-                    <span>Reprendre ce sujet</span>
+                    <span>
+                      {resumeSubject.progress.completedChapterIds.length > 0 ||
+                      resumeSubject.progress.quizTotal > 0
+                        ? 'Reprendre ce sujet'
+                        : 'Ouvrir ce sujet'}
+                    </span>
                     <i className="bi bi-arrow-right" aria-hidden="true"></i>
                   </Link>
                 </>
@@ -657,24 +553,6 @@ function Home({
           </div>
         </div>
 
-        {/* Bandeau des 4 Piliers SkillUp sous le Hero (inspiré de la barre 4 icônes de Learnify) */}
-        <div className="glass home-pillars-strip mt-4">
-          <div className="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3">
-            {SKILLUP_PILLARS.map((pillarItem) => (
-              <div className="col" key={pillarItem.uid}>
-                <Link to={pillarItem.to} className="home-pillar-item">
-                  <span className="home-pillar-icon" aria-hidden="true">
-                    <i className={`bi ${pillarItem.icon}`}></i>
-                  </span>
-                  <div className="min-w-0">
-                    <div className="small fw-bold text-white">{pillarItem.title}</div>
-                    <div className="text-subtle-skillup">{pillarItem.desc}</div>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* ◇ 02 · TABLEAU DE BORD ANALYTIQUE (Recherche rapide + Bento 3 colonnes) */}
@@ -683,51 +561,7 @@ function Home({
           <span className="home-chapter-diamond" aria-hidden="true">
             ◇
           </span>
-          <span className="tabular-nums">02</span>
           <span>· TON TABLEAU DE BORD &amp; SUIVI</span>
-        </div>
-
-        {/* Barre d'accès rapide au catalogue Open Library + puces de domaines directs */}
-        <div className="glass home-quick-bar mb-4">
-          <form
-            onSubmit={handleQuickSearchSubmit}
-            className="home-quick-form"
-            role="search"
-            aria-label="Recherche rapide dans le catalogue"
-          >
-            <i className="bi bi-search text-muted-skillup flex-shrink-0" aria-hidden="true"></i>
-            <label htmlFor="home-quick-search-input" className="visually-hidden">
-              Rechercher un livre ou un sujet dans le catalogue Open Library
-            </label>
-            <input
-              id="home-quick-search-input"
-              type="search"
-              className="home-quick-input"
-              placeholder="Rechercher un livre ou un sujet…"
-              aria-label="Recherche rapide dans le catalogue de ressources"
-              value={quickQuery}
-              onChange={(e) => setQuickQuery(e.target.value)}
-            />
-            <button type="submit" className="btn-skillup home-quick-submit">
-              <span>Chercher</span>
-              <i className="bi bi-arrow-right" aria-hidden="true"></i>
-            </button>
-          </form>
-
-          <div className="home-quick-domains" aria-label="Domaines populaires">
-            <span className="text-subtle-skillup small fw-semibold me-1 d-none d-sm-inline">
-              Accès direct :
-            </span>
-            {QUICK_DOMAINS.map((domain) => (
-              <Link
-                key={domain.value}
-                to={`/ressources?subject=${encodeURIComponent(domain.value)}`}
-                className="home-domain-chip"
-              >
-                <span>{domain.label}</span>
-              </Link>
-            ))}
-          </div>
         </div>
 
         {/* Aperçu statistique réel de l'activité (Module 5) */}
@@ -774,7 +608,83 @@ function Home({
           </div>
         </div>
 
-        {/* Grille Bento 3 colonnes : prochaines tâches, répartition SVG, derniers favoris + Assistant IA */}
+        {/* Barre d'accès rapide au catalogue Open Library + puces de domaines directs */}
+        <div className="glass home-quick-bar mb-4">
+          <form
+            onSubmit={handleQuickSearchSubmit}
+            className="home-quick-form"
+            role="search"
+            aria-label="Recherche rapide dans le catalogue"
+          >
+            <i className="bi bi-search text-muted-skillup flex-shrink-0" aria-hidden="true"></i>
+            <label htmlFor="home-quick-search-input" className="visually-hidden">
+              Rechercher un livre ou un sujet dans le catalogue Open Library
+            </label>
+            <input
+              id="home-quick-search-input"
+              type="search"
+              className="home-quick-input"
+              placeholder="Rechercher un livre ou un sujet…"
+              aria-label="Recherche rapide dans le catalogue de ressources"
+              value={quickQuery}
+              onChange={(e) => setQuickQuery(e.target.value)}
+            />
+            <button type="submit" className="btn-skillup home-quick-submit">
+              <span>Chercher</span>
+              <i className="bi bi-arrow-right" aria-hidden="true"></i>
+            </button>
+          </form>
+
+          <div className="home-quick-domains" aria-label="Domaines populaires">
+            <span className="text-subtle-skillup small fw-semibold me-1 d-none d-sm-inline">
+              Accès direct :
+            </span>
+            {QUICK_DOMAINS.map((domain) => (
+              <Link
+                key={domain.value}
+                to={`/ressources?subject=${encodeURIComponent(domain.value)}`}
+                className="home-domain-chip"
+              >
+                <span>{domain.label}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Nouvel utilisateur : 3 étapes pour démarrer au lieu d'une grille de compteurs à zéro */}
+        {isNewUser ? (
+          <section className="glass p-4 home-getting-started" aria-labelledby="home-start-heading">
+            <h2 id="home-start-heading" className="h5 fw-bold mb-3">
+              Pour commencer
+            </h2>
+            <ol className="home-start-steps">
+              <li>
+                <Link to="/ressources" className="home-start-step">
+                  <i className="bi bi-search" aria-hidden="true"></i>
+                  <span>Cherche un ouvrage dans le catalogue</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/ressources" className="home-start-step">
+                  <i className="bi bi-heart" aria-hidden="true"></i>
+                  <span>Ajoute-le à tes favoris</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/revisions" className="home-start-step">
+                  <i className="bi bi-calendar-plus" aria-hidden="true"></i>
+                  <span>Planifie une révision avec une échéance</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/assistant" className="home-start-step">
+                  <i className="bi bi-stars" aria-hidden="true"></i>
+                  <span>Pose une question à l&apos;assistant IA</span>
+                </Link>
+              </li>
+            </ol>
+          </section>
+        ) : (
         <div className="row g-4">
           {/* Prochaines tâches en cours (3 max, triées par dueDate, cochables en 1 clic) */}
           <div className="col-12 col-xl-5">
@@ -1095,6 +1005,7 @@ function Home({
             </section>
           </div>
         </div>
+        )}
       </section>
 
       {/* ◇ 03 : Cockpit Focus Pomodoro, Analytics Bklit 7j, Radar Compétences & Flash-Quiz 60s */}

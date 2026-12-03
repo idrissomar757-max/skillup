@@ -1077,7 +1077,7 @@ export function computeSafeAverage(grades) {
         exampleContent: `<article aria-labelledby="course-title">
   <header>
     <h2 id="course-title">Développement Web</h2>
-    <a href="/ressources?sujet=HTML">Explorer le sujet</a>
+    <a href="/ressources?fiche=HTML">Explorer le sujet</a>
   </header>
   <button type="button" aria-pressed="false">Marquer comme lu</button>
 </article>`,
@@ -2980,14 +2980,14 @@ class SubjectSummary:
         title: 'React Router, URL comme source de vérité et hooks custom',
         duration: '20 min',
         definition:
-          "Placer les filtres et le sujet actif dans l'URL (?sujet=...) rend les vues partageables, rafraîchissables (F5) et navigables via Précédent/Suivant.",
+          "Placer les filtres et le sujet actif dans l'URL (?fiche=...) rend les vues partageables, rafraîchissables (F5) et navigables via Précédent/Suivant.",
         explanation:
           "Coupler React Router (useSearchParams, useLocation, Link) avec des hooks personnalisés comme useLocalStorage permet de synchroniser navigation et persistance sans état global lourd. Le lazy loading (React.lazy + Suspense) allège le chargement initial.",
-        exampleTitle: 'Lire et mettre à jour le paramètre ?sujet= via React Router',
+        exampleTitle: 'Lire et mettre à jour le paramètre ?fiche= via React Router',
         exampleType: 'code',
         exampleLanguage: 'jsx',
         exampleContent: `const [searchParams, setSearchParams] = useSearchParams()
-const activeSubject = (searchParams.get('sujet') || '').trim()
+const activeSubject = (searchParams.get('fiche') || '').trim()
 
 function openSubject(nextSubject) {
   setSearchParams({ sujet: nextSubject })
@@ -3091,7 +3091,7 @@ function openSubject(nextSubject) {
           nodeId: 'react-node-router',
           actionLabel: '4. Naviguer entre sujets liés',
           inputState: 'Clic sur un sujet connexe « JavaScript »',
-          outputState: 'URL ?sujet=JavaScript mise à jour, bouton Retour fonctionnel',
+          outputState: 'URL ?fiche=JavaScript mise à jour, bouton Retour fonctionnel',
           explanation:
             'Le routage par query param conserve l’historique navigateur et survit au rafraîchissement F5.',
         },
@@ -3510,7 +3510,7 @@ services/openLibraryService.js  -->  API externe Open Library
         exampleType: 'case',
         exampleLanguage: 'text',
         exampleContent: `- Contexte : Besoin de pages de cours par sujet sans ajouter de 7e route.
-- Décision : Utiliser /ressources?sujet=<slug> avec repli dynamique déterministe.
+- Décision : Utiliser /ressources?fiche=<slug> avec repli dynamique déterministe.
 - Conséquences : 6 routes conservées, URL partageable, zéro backend requis.`,
         keyPoints: [
           'Automatiser les contrôles répétitifs en CI pour éliminer l’erreur humaine.',
@@ -3843,7 +3843,7 @@ for (const [key, val] of Object.entries(rawInput)) {
           id: 'sec-sim-1',
           nodeId: 'sec-node-input',
           actionLabel: '1. Assainir URL & localStorage',
-          inputState: '?sujet=<script>alert(1)</script> + JSON altéré',
+          inputState: '?fiche=<script>alert(1)</script> + JSON altéré',
           outputState: 'Texte échappé en JSX + clés __proto__ rejetées',
           explanation:
             'Le sanitizer valide le format attendu et bloque toute exécution de script ou pollution de prototype.',
