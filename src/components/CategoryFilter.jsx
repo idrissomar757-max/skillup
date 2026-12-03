@@ -1,4 +1,5 @@
-﻿import { DOMAINS } from '../utils/constants.js'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { DOMAINS } from '../utils/constants.js'
 
 // Liste déroulante contrôlée (<select>) pour filtrer par domaine (Module 1, section 8.1.2).
 // Props : value (domaine choisi), onChange (reçoit la nouvelle valeur)
@@ -26,5 +27,7 @@ function CategoryFilter({ value, onChange }) {
   )
 }
 
-export default CategoryFilter
+const LocalizedCategoryFilter = withLocalization(CategoryFilter)
+
+export default LocalizedCategoryFilter
 

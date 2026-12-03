@@ -5,10 +5,25 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#07080A" />
+    <script>
+      try {
+        const savedLanguage = JSON.parse(localStorage.getItem('skillup_language') || '"fr"')
+        if (['fr', 'en', 'ar'].includes(savedLanguage)) {
+          document.documentElement.lang = savedLanguage
+          document.documentElement.dir = savedLanguage === 'ar' ? 'rtl' : 'ltr'
+        }
+        if (localStorage.getItem('skillup_theme') === '"light"') {
+          document.documentElement.dataset.theme = 'light'
+          document.documentElement.dataset.bsTheme = 'light'
+          document.documentElement.style.colorScheme = 'light'
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#F5F6F8')
+        }
+      } catch {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <title>SkillUp</title>

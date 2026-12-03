@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import Spinner from '../components/Spinner.jsx'
@@ -11,6 +12,7 @@ import {
 } from '../services/openLibraryService.js'
 import { getCoverUrl, getCategoryLabel, extractYear, normalizeWorkId } from '../utils/helpers.js'
 import { buildGuaranteedResourceSubjects } from '../utils/subjectBuilder.js'
+import { useLanguage } from '../i18n/languageCore.js'
 
 const UNKNOWN_AUTHOR_SENTINELS = new Set([
   'Auteur inconnu',
@@ -52,6 +54,7 @@ function extractAuthorKeys(details) {
 // Vue détaillée d'une ressource (Module 1 & 2, 8.1.6, Option A)
 // Props : isFavorite (id -> bool), onToggleFavorite (resource -> void)
 function ResourceDetail({ isFavorite, onToggleFavorite }) {
+  const { language } = useLanguage()
   const { id } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -208,7 +211,7 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
   const titre =
     rawWorkTitle ||
     rawBaseTitle ||
-    'Sans titre'
+    (language === 'en' ? 'Untitled' : language === 'ar' ? 'بلا عنوان' : 'Sans titre')
   const cleanId = normalizeWorkId(work.key) || normalizeWorkId(id)
   const categorie = baseResource?.category || getCategoryLabel(work.subjects, '')
   const sujets = buildGuaranteedResourceSubjects({
@@ -229,7 +232,11 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
   const auteurAffiche =
     canonicalAuthor !== 'Auteur inconnu'
       ? canonicalAuthor
-      : 'Auteur inconnu'
+      : language === 'en'
+        ? 'Unknown author'
+        : language === 'ar'
+          ? 'مؤلف غير معروف'
+          : 'Auteur inconnu'
 
   // Objet ressource strictement normalisé §7.1 pour le bouton favori (id canonique et auteur canonique garantis)
   const normalizedForFavorite = {
@@ -387,4 +394,6 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
   )
 }
 
-export default ResourceDetail
+const LocalizedResourceDetail = withLocalization(ResourceDetail)
+
+export default LocalizedResourceDetail

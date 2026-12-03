@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useState } from 'react'
 
 // Mélange immuable (Fisher-Yates sans mutation ni méthodes interdites)
 function shuffleCardsImmutable(cards) {
@@ -213,5 +214,7 @@ function StudioFlashcardsViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioFlashcardsViewer
+const LocalizedStudioFlashcardsViewer = withLocalization(StudioFlashcardsViewer)
+
+export default LocalizedStudioFlashcardsViewer
 

@@ -1,4 +1,5 @@
-﻿import { Link } from 'react-router-dom'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { Link } from 'react-router-dom'
 
 // Carte statistique .glass pour l'Accueil (Module 5, section 9.4 : grands chiffres blancs tabular-nums)
 // Props : icon (classe bootstrap-icons), value (nombre ou pourcentage), label (libellé),
@@ -60,5 +61,7 @@ function StatCard({ icon, value, label, subtitle, to, state, progress }) {
   return <div className="glass stat-card">{innerContent}</div>
 }
 
-export default StatCard
+const LocalizedStatCard = withLocalization(StatCard)
+
+export default LocalizedStatCard
 

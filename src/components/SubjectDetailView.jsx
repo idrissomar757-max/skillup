@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import SubjectCourseChapters from './SubjectCourseChapters.jsx'
@@ -28,6 +29,7 @@ import {
   sanitizeSvgMarkup,
   svgToDataUrl,
 } from '../utils/mediaExport.js'
+import { useLanguage } from '../i18n/languageCore.js'
 
 const EMPTY_SUBJECT_PROGRESS = {}
 
@@ -99,7 +101,7 @@ function isValidCourseProfile(candidate) {
 
 // Protège resolveSubjectProfile contre les collisions Object.prototype (ex. "constructor", "prototype")
 // et borne les slugs à 80 caractères sans modifier src/utils/subjectBuilder.js (périmètre M1)
-function resolveSafeCourseProfile(rawInput) {
+function resolveSafeCourseProfile(rawInput, options = {}) {
   const trimmedRaw = typeof rawInput === 'string' ? rawInput.trim() : ''
   const normalizedSlug = trimmedRaw
     .normalize('NFD')
@@ -117,7 +119,7 @@ function resolveSafeCourseProfile(rawInput) {
   let candidate = null
   if (!isProtoCollision) {
     try {
-      candidate = resolveSubjectProfile(rawInput)
+      candidate = resolveSubjectProfile(rawInput, options)
     } catch {
       candidate = null
     }
@@ -145,7 +147,7 @@ function resolveSafeCourseProfile(rawInput) {
     const safeQueryInput = `${safeQuerySeed} concept`
     let fallback = null
     try {
-      fallback = resolveSubjectProfile(safeQueryInput)
+      fallback = resolveSubjectProfile(safeQueryInput, options)
     } catch {
       fallback = null
     }
@@ -163,7 +165,7 @@ function resolveSafeCourseProfile(rawInput) {
       }
     }
     if (!isValidCourseProfile(fallback)) {
-      fallback = resolveSubjectProfile('Informatique générale')
+      fallback = resolveSubjectProfile('Informatique générale', options)
     }
     const fallbackTitle =
       typeof fallback?.displayTitle === 'string' && fallback.displayTitle.trim()
@@ -329,11 +331,33 @@ function SubjectDetailView({
   onToggleFavorite,
 }) {
   const navigate = useNavigate()
+  const { language } = useLanguage()
   const heroTitleRef = useRef(null)
+  const [theme, setTheme] = useState(() =>
+    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
+      ? 'light'
+      : 'dark',
+  )
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver !== 'function') {
+      return undefined
+    }
+    const observer = new MutationObserver(() => {
+      const nextTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+      setTheme((prev) => (prev === nextTheme ? prev : nextTheme))
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+    return () => observer.disconnect()
+  }, [])
+
   // Dérivation mémoïsée du profil de cours complet et de la galerie multi-planches
   const profile = useMemo(
-    () => resolveSafeCourseProfile(rawSubject),
-    [rawSubject],
+    () => resolveSafeCourseProfile(rawSubject, { theme, language }),
+    [rawSubject, theme, language],
   )
   const gallery = useMemo(
     () => (Array.isArray(profile.visualGallery) ? profile.visualGallery : []),
@@ -448,7 +472,7 @@ function SubjectDetailView({
   const activePlate = gallery.find((plate) => plate.id === selectedPlateId) || gallery[0] || null
   const activeCleanSvg =
     activePlate?.svgMarkup ||
-    sanitizeSvgMarkup(buildSubjectIllustrationSvg(profile))
+    sanitizeSvgMarkup(buildSubjectIllustrationSvg(profile, { theme, language }))
   const activeVisualSrc = activePlate?.dataUrl || svgToDataUrl(activeCleanSvg)
   const exportTitle = `${profile.displayTitle}-${activePlate?.id || 'visuel'}`
 
@@ -464,7 +488,7 @@ function SubjectDetailView({
         exportTitle,
         1600,
         1000,
-        '#07080A',
+        theme === 'light' ? '#F5F6F8' : '#07080A',
       )
     } catch {
       setExportNotice("Export PNG indisponible dans ce navigateur. Utilise l'export .svg.")
@@ -1208,5 +1232,7 @@ function SubjectDetailView({
   )
 }
 
-export default SubjectDetailView
+const LocalizedSubjectDetailView = withLocalization(SubjectDetailView)
+
+export default LocalizedSubjectDetailView
 

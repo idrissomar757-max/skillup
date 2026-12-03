@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import axios from 'axios'
 import ErrorMessage from '../components/ErrorMessage.jsx'
@@ -7,6 +8,7 @@ import AssistantSidebar from '../components/assistant/AssistantSidebar.jsx'
 import AssistantThinkingLoader from '../components/assistant/AssistantThinkingLoader.jsx'
 import StudioPanel from '../components/assistant/StudioPanel.jsx'
 import useLocalStorage from '../hooks/useLocalStorage.js'
+import { useLanguage } from '../i18n/languageCore.js'
 import {
   askAssistant,
   generateStudioArtifact,
@@ -168,6 +170,7 @@ function serializeArtifactToText(artifact) {
 
 // Page Assistant IA : barre latérale autonome + espace conversationnel + Studio pédagogique
 function Assistant({ favoris = [], taches = [] }) {
+  const { language } = useLanguage()
   const location = useLocation()
   const [conversations, setConversations] = useLocalStorage(STORAGE_KEYS.CONVERSATIONS, [])
   const [projects, setProjects] = useLocalStorage(STORAGE_KEYS.PROJECTS, [])
@@ -657,6 +660,7 @@ function Assistant({ favoris = [], taches = [] }) {
           attachment: currentAttachment,
           extraSystemContext,
           signal: controller.signal,
+          language,
         })
 
         const artifactTitle =
@@ -721,6 +725,7 @@ function Assistant({ favoris = [], taches = [] }) {
           controller.signal,
           previousMessages,
           extraSystemContext,
+          language,
         )
         const assistantMessage = {
           id: createId('assistant'),
@@ -805,6 +810,7 @@ function Assistant({ favoris = [], taches = [] }) {
         attachment,
         extraSystemContext,
         signal: controller.signal,
+        language,
       })
 
       const todayLabel = formatShortToday()
@@ -1398,5 +1404,7 @@ function Assistant({ favoris = [], taches = [] }) {
   )
 }
 
-export default Assistant
+const LocalizedAssistant = withLocalization(Assistant)
+
+export default LocalizedAssistant
 

@@ -1,4 +1,5 @@
-﻿import { Suspense, lazy, useEffect, useState } from 'react'
+﻿import { withLocalization } from './i18n/withLocalization.jsx'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'
 import AnimatedBackground from './components/AnimatedBackground.jsx'
@@ -11,6 +12,9 @@ import { normalizeWorkId, sanitizeFavoris, sanitizeTaches } from './utils/helper
 // Valeurs initiales stables au niveau module pour éviter tout ré-attachement inutile des listeners
 const EMPTY_FAVORIS = []
 const EMPTY_TACHES = []
+
+// Thème autorisé : « dark » (par défaut) ou « light »
+const sanitizeTheme = (value) => (value === 'light' ? 'light' : 'dark')
 
 // Chargement différé (code-splitting) des routes secondaires
 const Resources = lazy(() => import('./pages/Resources.jsx'))
@@ -40,6 +44,24 @@ function ScrollToTop() {
 }
 
 function App() {
+  // Préférence de thème (sombre / clair) conservée dans le localStorage
+  const [theme, setTheme] = useLocalStorage(STORAGE_KEYS.THEME, 'dark', sanitizeTheme)
+
+  // Applique le thème à la page (attributs lus par le CSS et par Bootstrap)
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.theme = theme
+    root.dataset.bsTheme = theme
+    root.style.colorScheme = theme
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'light' ? '#F5F6F8' : '#07080A')
+  }, [theme])
+
+  function toggleTheme() {
+    setTheme((current) => (current === 'dark' ? 'light' : 'dark'))
+  }
+
   // Persistance des favoris dans le localStorage avec validation de schéma (Module 2, 7.3)
   const [favoris, setFavoris] = useLocalStorage(
     STORAGE_KEYS.FAVORIS,
@@ -193,7 +215,7 @@ function App() {
 
         <div className="page-content">
           {/* Navbar persistante : pilule flottante + barre d'onglets mobile (< 576 px) */}
-          <Navbar />
+          <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
           <main className="container py-4 main-container">
             {storageWarning && (
@@ -278,4 +300,6 @@ function App() {
   )
 }
 
-export default App
+const LocalizedApp = withLocalization(App)
+
+export default LocalizedApp

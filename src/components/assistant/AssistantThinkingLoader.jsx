@@ -1,4 +1,5 @@
-﻿import { useId } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useId } from 'react'
 
 // Indicateur de réflexion vectoriel SVG + CSS sans fond (inspiré d'Antigravity × SkillUp)
 // Logo SkillUp détouré animé (3 barres en vague + point ember flottant), texte shimmer et barre lumineuse
@@ -97,5 +98,7 @@ function AssistantThinkingLoader({ label = "L'assistant réfléchit…", compact
   )
 }
 
-export default AssistantThinkingLoader
+const LocalizedAssistantThinkingLoader = withLocalization(AssistantThinkingLoader)
+
+export default LocalizedAssistantThinkingLoader
 

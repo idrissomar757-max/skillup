@@ -1,4 +1,5 @@
-﻿import { formatDate, formatRelativeDays, getDaysUntil } from '../utils/helpers.js'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { formatDate, formatRelativeDays, getDaysUntil } from '../utils/helpers.js'
 import { TASK_STATUS } from '../utils/constants.js'
 
 // Élément individuel de la liste des tâches (Module 3, section 9.4) :
@@ -95,5 +96,7 @@ function TaskItem({ task, onToggleStatus, onDelete, checkboxRef }) {
   )
 }
 
-export default TaskItem
+const LocalizedTaskItem = withLocalization(TaskItem)
+
+export default LocalizedTaskItem
 

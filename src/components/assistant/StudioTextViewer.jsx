@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useEffect, useRef, useState } from 'react'
 
 // Lecteur d'artefacts texte du Studio (Résumés & Rapports) avec copie et export .txt
 function StudioTextViewer({ artifact, onExport }) {
@@ -60,5 +61,7 @@ function StudioTextViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioTextViewer
+const LocalizedStudioTextViewer = withLocalization(StudioTextViewer)
+
+export default LocalizedStudioTextViewer
 

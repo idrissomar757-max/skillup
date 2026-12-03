@@ -1,11 +1,12 @@
-﻿import { useEffect, useRef } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useRef } from 'react'
 
 // Crée un tableau de particules lumineuses aux teintes de la charte SkillUp (orange, ambre, neige/encre)
-function createParticles(count, width, height) {
+function createParticles(count, width, height, isLightTheme = false) {
   const palette = [
     { r: 255, g: 107, b: 44 }, // --accent-500 (#FF6B2C)
     { r: 255, g: 154, b: 94 }, // --accent-text (#FF9A5E)
-    { r: 244, g: 245, b: 247 }, // --snow (#F4F5F7)
+    isLightTheme ? { r: 32, g: 35, b: 42 } : { r: 244, g: 245, b: 247 },
   ]
 
   return Array.from({ length: count }, (_, idx) => {
@@ -49,6 +50,7 @@ function AnimatedBackground() {
     let rafId = null
     let isRunning = false
     let tick = 0
+    let isLightTheme = document.documentElement.dataset.theme === 'light'
 
     // Position lissée du curseur sur desktop (halo discret + attraction douce)
     const pointer = {
@@ -70,7 +72,7 @@ function AnimatedBackground() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
       const count = width < 768 ? 20 : 38
-      particles = createParticles(count, width, height)
+      particles = createParticles(count, width, height, isLightTheme)
     }
 
     function renderFrame(animateStep) {
@@ -91,7 +93,7 @@ function AnimatedBackground() {
         )
         cursorGlow.addColorStop(0, 'rgba(255, 107, 44, 0.11)')
         cursorGlow.addColorStop(0.55, 'rgba(255, 154, 94, 0.035)')
-        cursorGlow.addColorStop(1, 'rgba(7, 8, 10, 0)')
+        cursorGlow.addColorStop(1, isLightTheme ? 'rgba(245, 246, 248, 0)' : 'rgba(7, 8, 10, 0)')
         ctx.fillStyle = cursorGlow
         ctx.beginPath()
         ctx.arc(pointer.x, pointer.y, 210, 0, Math.PI * 2)
@@ -219,6 +221,25 @@ function AnimatedBackground() {
     resizeCanvas()
     startLoop()
 
+    const themeObserver =
+      typeof MutationObserver === 'function'
+        ? new MutationObserver(() => {
+            const nextIsLight = document.documentElement.dataset.theme === 'light'
+            if (nextIsLight !== isLightTheme) {
+              isLightTheme = nextIsLight
+              const count = width < 768 ? 20 : 38
+              particles = createParticles(count, width, height, isLightTheme)
+              if (!isRunning) {
+                renderFrame(false)
+              }
+            }
+          })
+        : null
+    themeObserver?.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
+
     window.addEventListener('resize', resizeCanvas, { passive: true })
     window.addEventListener('mousemove', handleMouseMove, { passive: true })
     window.addEventListener('mouseleave', handleMouseLeave)
@@ -227,6 +248,7 @@ function AnimatedBackground() {
 
     return () => {
       stopLoop()
+      themeObserver?.disconnect()
       window.removeEventListener('resize', resizeCanvas)
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('mouseleave', handleMouseLeave)
@@ -246,5 +268,7 @@ function AnimatedBackground() {
   )
 }
 
-export default AnimatedBackground
+const LocalizedAnimatedBackground = withLocalization(AnimatedBackground)
+
+export default LocalizedAnimatedBackground
 

@@ -60,6 +60,93 @@
   --diagram-text-muted: #a6a8af;
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f5f6f8;
+  --canvas-rgb: 245, 246, 248;
+  --surface-rgb: 255, 255, 255;
+  --surface-solid: #ffffff;
+  --surface-warm: #fff7f1;
+  --theme-tint-rgb: 28, 32, 40;
+  --accent-600: #c64b18;
+  --accent-text: #b74716;
+  --accent-ink: #8f3511;
+  --text: #20232a;
+  --text-muted: #5d626d;
+  --text-subtle: #595e6a;
+  --snow: #ffffff;
+  --mint: #167a5b;
+  --amber: #946000;
+  --error-ink: #a44314;
+  --glass-bg: rgba(255, 255, 255, 0.84);
+  --glass-inner-bg: rgba(255, 255, 255, 0.68);
+  --glass-border: rgba(32, 35, 42, 0.12);
+  --glass-inner-border: rgba(32, 35, 42, 0.09);
+  --glass-border-hover: rgba(32, 35, 42, 0.2);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  --bs-body-bg: var(--canvas);
+  --bs-body-color: var(--text);
+  --bs-secondary-color: var(--text-muted);
+  --bs-border-color: var(--glass-border);
+  --bs-link-color: var(--accent-text);
+  --bs-link-hover-color: var(--accent-600);
+  --bs-form-invalid-color: var(--error-ink);
+  --bs-form-invalid-border-color: rgba(164, 67, 20, 0.65);
+  --diagram-bg: #f8f9fc;
+  --diagram-surface: #ffffff;
+  --diagram-node-bg: #ffffff;
+  --diagram-node-alt: #f5f7fb;
+  --diagram-center-bg: #fff7f1;
+  --diagram-grid-dot: rgba(32, 35, 42, 0.09);
+  --diagram-edge: rgba(32, 35, 42, 0.22);
+  --diagram-node-border: rgba(32, 35, 42, 0.18);
+  --diagram-text: #20232a;
+  --diagram-text-muted: #595e6a;
+}
+
+:root[data-theme='light'] .text-white {
+  color: var(--text) !important;
+}
+
+:root[data-theme='light'] .glass {
+  box-shadow: var(--glass-highlight), 0 18px 44px -26px rgba(32, 35, 42, 0.18);
+}
+
+:root[data-theme='light'] .glass--float {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 18px 44px -22px rgba(32, 35, 42, 0.2);
+}
+
+:root[data-theme='light'] .btn-snow,
+:root[data-theme='light'] .btn-card-arrow {
+  border: 1px solid rgba(32, 35, 42, 0.18);
+  box-shadow: 0 8px 18px -10px rgba(32, 35, 42, 0.24);
+}
+
+:root[data-theme='light'] .btn-snow:hover:not(:disabled),
+:root[data-theme='light'] .btn-card-arrow:hover {
+  border-color: rgba(32, 35, 42, 0.34);
+  background-color: #f8f9fb;
+}
+
+:root[data-theme='light'] .skillup-input {
+  color-scheme: light;
+}
+
+:root[data-theme='light'] .domain-pill-select {
+  box-shadow: var(--glass-highlight), 0 18px 40px -24px rgba(32, 35, 42, 0.18);
+}
+
+:root[data-theme='light'] .resource-cover-wrap,
+:root[data-theme='light'] .detail-cover-img {
+  box-shadow: 0 14px 28px -18px rgba(32, 35, 42, 0.28);
+}
+
+:root[data-theme='light'] .task-checkbox:checked::after {
+  border-color: #ffffff;
+}
+
 /* Base document */
 html {
   scroll-padding-top: 5.25rem;
@@ -75,6 +162,10 @@ body {
   overflow-x: clip;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
+}
+
+:root[data-theme='light'] body {
+  color-scheme: light;
 }
 
 /* Fond de page : 2 halos orange fixes (section 9.3, jamais un halo par carte) */
@@ -231,6 +322,10 @@ body {
 .brand-pattern {
   display: none;
   color: #f4f5f7;
+}
+
+:root[data-theme='light'] .brand-pattern {
+  color: #20232a;
 }
 
 @media (min-width: 1200px) {
@@ -533,6 +628,99 @@ body {
   display: block;
 }
 
+.language-picker {
+  position: relative;
+}
+
+.language-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  min-width: 78px;
+  height: 44px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.language-picker-trigger:hover {
+  border-color: var(--glass-border-hover);
+}
+
+.language-picker-trigger > .bi-translate {
+  color: var(--accent-text);
+  font-size: 0.95rem;
+}
+
+.language-picker-chevron {
+  color: var(--text-subtle);
+  font-size: 0.65rem;
+}
+
+.language-picker-menu {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  inset-inline-end: 0;
+  z-index: 1060;
+  width: 180px;
+  padding: 0.35rem;
+  border-radius: 16px;
+}
+
+.language-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.language-picker-option:hover,
+.language-picker-option.is-active {
+  background-color: rgba(var(--theme-tint-rgb), 0.07);
+  color: var(--text);
+}
+
+.language-picker-option.is-active > i {
+  color: var(--accent-text);
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  color: var(--accent-text);
+  cursor: pointer;
+  font-size: 1rem;
+  transition: color var(--dur-fast) var(--ease-skillup),
+    transform var(--dur-fast) var(--ease-skillup),
+    border-color var(--dur-fast) var(--ease-skillup);
+}
+
+.theme-toggle-btn:hover {
+  color: var(--accent-500);
+  border-color: var(--glass-border-hover);
+  transform: rotate(-8deg);
+}
+
 /* Bouton burger sur tablette (576â€“991 px) */
 .navbar-burger-btn {
   border: 1px solid var(--glass-border);
@@ -597,7 +785,11 @@ body {
 
   
 
-  
+  .language-picker-trigger {
+    min-width: 64px;
+    gap: 0.25rem;
+    padding: 0 0.4rem;
+  }
 
   .mobile-tabbar {
     display: grid;
@@ -643,6 +835,35 @@ body {
   .main-container {
     padding-bottom: 7.5rem !important;
   }
+}
+
+html[dir='rtl'] body {
+  text-align: right;
+}
+
+html[lang='ar'] body {
+  font-family: 'Noto Sans Arabic', 'Urbanist', sans-serif;
+}
+
+html[dir='rtl'] .text-start {
+  text-align: right !important;
+}
+
+html[dir='rtl'] .text-end {
+  text-align: left !important;
+}
+
+html[dir='rtl'] .language-picker-menu,
+html[dir='rtl'] .navbar-drawer {
+  direction: rtl;
+}
+
+html[dir='rtl'] .bi-arrow-left,
+html[dir='rtl'] .bi-arrow-right,
+html[dir='rtl'] .bi-arrow-up-right,
+html[dir='rtl'] .bi-chevron-left,
+html[dir='rtl'] .bi-chevron-right {
+  transform: scaleX(-1);
 }
 
 /* Boutons pilules SkillUp (section 9.4 & SkillUp â€” Ã‰crans) */
@@ -958,6 +1179,13 @@ select.skillup-input::picker-icon {
     0 0 0 2px var(--canvas),
     0 0 0 6px var(--accent-500),
     0 24px 60px -24px rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme='light'] .search-pill-form:focus-within {
+  box-shadow:
+    0 0 0 2px var(--canvas),
+    0 0 0 6px var(--accent-500),
+    0 18px 40px -24px rgba(32, 35, 42, 0.18);
 }
 
 .search-kbd-hint {

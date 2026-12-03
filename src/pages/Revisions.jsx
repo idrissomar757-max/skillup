@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import TaskForm from '../components/TaskForm.jsx'
 import TaskItem from '../components/TaskItem.jsx'
@@ -304,5 +305,7 @@ function Revisions({ taches = [], onAddTask, onToggleStatus, onDeleteTask }) {
   )
 }
 
-export default Revisions
+const LocalizedRevisions = withLocalization(Revisions)
+
+export default LocalizedRevisions
 

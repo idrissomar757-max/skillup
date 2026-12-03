@@ -1,4 +1,7 @@
-﻿import { useId, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useId, useState } from 'react'
+import { useLanguage } from '../i18n/languageCore.js'
+import { translateText } from '../i18n/translations.js'
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 
@@ -11,6 +14,7 @@ function SubjectMiniQuiz({
   bestTotal = 0,
   onQuizComplete,
 }) {
+  const { language } = useLanguage()
   const headingId = useId()
   const validQuestions = Array.isArray(questions)
     ? questions.filter(
@@ -53,7 +57,7 @@ function SubjectMiniQuiz({
     setAnswers(nextAnswers)
 
     const isRight = optPos === question.correctIndex
-    const verdict = isRight ? 'Exact' : 'À revoir'
+    const verdict = translateText(isRight ? 'Exact' : 'À revoir', language)
     const nextAnsweredCount = validQuestions.reduce(
       (acc, q) => (nextAnswers[q.id] !== undefined ? acc + 1 : acc),
       0,
@@ -64,7 +68,7 @@ function SubjectMiniQuiz({
     )
     const baseMsg = question.explanation ? `${verdict}. ${question.explanation}` : verdict
     if (nextAnsweredCount === validQuestions.length) {
-      const summaryLabel = 'Résultat du mini-quiz'
+      const summaryLabel = translateText('Résultat du mini-quiz', language)
       setQuizAnnouncement(`${baseMsg} ${summaryLabel} : ${nextScore} / ${validQuestions.length}`)
       if (typeof onQuizComplete === 'function') {
         onQuizComplete(nextScore, validQuestions.length)
@@ -229,5 +233,7 @@ function SubjectMiniQuiz({
   )
 }
 
-export default SubjectMiniQuiz
+const LocalizedSubjectMiniQuiz = withLocalization(SubjectMiniQuiz)
+
+export default LocalizedSubjectMiniQuiz
 

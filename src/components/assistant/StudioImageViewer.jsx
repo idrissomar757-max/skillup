@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useState } from 'react'
 import {
   downloadSvgAsPng,
   downloadSvgFile,
@@ -97,5 +98,7 @@ function StudioImageViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioImageViewer
+const LocalizedStudioImageViewer = withLocalization(StudioImageViewer)
+
+export default LocalizedStudioImageViewer
 

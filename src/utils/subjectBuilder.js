@@ -4,6 +4,7 @@
 
 import { CURATED_SUBJECTS, SUBJECT_ALIAS_MAP } from '../data/subjectCatalog.js'
 import { FLASH_QUIZ_BANK } from '../data/flashQuizBank.js'
+import { translateText } from '../i18n/translations.js'
 import { COMPETENCY_AXES } from './helpers.js'
 import { sanitizeSvgMarkup, svgToDataUrl } from './mediaExport.js'
 
@@ -137,7 +138,7 @@ function formatCanonicalLabel(baseText) {
   return codePoints[0].toUpperCase() + codePoints.slice(1).join('')
 }
 
-export function cleanSubjectLabel(raw) {
+export function cleanSubjectLabel(raw, language = 'fr') {
   const rawTrimmed =
     typeof raw === 'string' ? stripLoneSurrogates(raw).replace(/\s+/g, ' ').trim() : ''
   if (!rawTrimmed) {
@@ -172,7 +173,7 @@ export function cleanSubjectLabel(raw) {
   const mappedQualifierRaw = rawQualifier
     ? LCSH_QUALIFIER_LABELS.get(normalizeAsciiLower(rawQualifier)) || rawQualifier
     : ''
-  const mappedQualifier = mappedQualifierRaw ? mappedQualifierRaw : ''
+  const mappedQualifier = mappedQualifierRaw ? translateText(mappedQualifierRaw, language) : ''
   const qualifier = [mappedQualifier, subdivisionText].filter(Boolean).join(' · ')
 
   const canonical = formatCanonicalLabel(basePart)
@@ -633,8 +634,10 @@ function buildDynamicProfile(cleaned) {
 }
 
 // Résout un sujet brut (connu ou dynamique) vers un profil complet toujours exploitable
-export function resolveSubjectProfile(rawSubject) {
-  const cleaned = cleanSubjectLabel(rawSubject)
+export function resolveSubjectProfile(rawSubject, options = {}) {
+  const { theme = 'dark', language = 'fr' } =
+    typeof options === 'string' ? { theme: options } : options || {}
+  const cleaned = cleanSubjectLabel(rawSubject, language)
   const rawLower = normalizeAsciiLower(cleaned.raw)
   const canonicalLower = normalizeAsciiLower(cleaned.canonical)
   const slugCandidate = cleaned.slug
@@ -658,14 +661,14 @@ export function resolveSubjectProfile(rawSubject) {
     }
     return {
       ...profile,
-      visualGallery: buildSubjectVisualGallery(profile),
+      visualGallery: buildSubjectVisualGallery(profile, { theme, language }),
     }
   }
 
   const dynamicProfile = buildDynamicProfile(cleaned)
   return {
     ...dynamicProfile,
-    visualGallery: buildSubjectVisualGallery(dynamicProfile),
+    visualGallery: buildSubjectVisualGallery(dynamicProfile, { theme, language }),
   }
 }
 
@@ -707,7 +710,38 @@ function splitSvgTitleLines(title, maxLineLen = 22) {
   )
 }
 
-function getSvgPalette() {
+function getSvgPalette(theme = 'dark') {
+  if (theme === 'light') {
+    return {
+      bgStart: '#FFFFFF',
+      bgEnd: '#F2F4F8',
+      frameStroke: 'rgba(32,35,42,0.14)',
+      gridLine: 'rgba(32,35,42,0.08)',
+      titlePrimary: '#20232A',
+      titleSecondary: '#C64B18',
+      mutedText: '#595E6A',
+      accent: '#E85A1E',
+      accentSoft: '#C64B18',
+      accentInk: '#8F3511',
+      mint: '#167A5B',
+      amber: '#946000',
+      panelFill: '#F7F8FB',
+      panelHeadFill: '#EDF0F6',
+      panelInnerFill: '#FFFFFF',
+      panelStroke: 'rgba(32,35,42,0.14)',
+      barNeutral: 'rgba(32,35,42,0.14)',
+      barNeutralLight: 'rgba(32,35,42,0.08)',
+      badgeBg: 'rgba(255,107,44,0.12)',
+      badgeStroke: 'rgba(198,75,24,0.4)',
+      mintBadgeBg: 'rgba(22,122,91,0.1)',
+      mintBadgeStroke: 'rgba(22,122,91,0.36)',
+      amberBadgeBg: 'rgba(148,96,0,0.1)',
+      amberBadgeStroke: 'rgba(148,96,0,0.36)',
+      footerBannerBg: 'rgba(255,107,44,0.08)',
+      footerBannerStroke: 'rgba(198,75,24,0.28)',
+      trackBg: 'rgba(32,35,42,0.1)',
+    }
+  }
   return {
     bgStart: '#0E1016',
     bgEnd: '#07080A',
@@ -833,19 +867,21 @@ function buildAxisVisualGeometry(axisId, seed, palette) {
 }
 
 // Construit une illustration vectorielle 800x500 sécurisée (zéro rouge, zéro balise interdite)
-export function buildSubjectIllustrationSvg(profile) {
-  const palette = getSvgPalette()
-  const safeProfile = profile || resolveSubjectProfile('')
+export function buildSubjectIllustrationSvg(profile, options = {}) {
+  const { theme = 'dark', language = 'fr' } =
+    typeof options === 'string' ? { theme: options } : options || {}
+  const palette = getSvgPalette(theme)
+  const safeProfile = profile || resolveSubjectProfile('', { theme, language })
   const seed = fnv1aHash(safeProfile.slug || safeProfile.displayTitle)
   const titleLines = splitSvgTitleLines(safeProfile.displayTitle, 21)
   const domainText = escapeXml(
-    safeProfile.domainLabel || 'Informatique',
+    translateText(safeProfile.domainLabel || 'Informatique', language),
   )
-  const levelLabel = 'Niveau'
-  const durationLabel = 'Durée'
-  const levelText = escapeXml(safeProfile.level || 'Fondamental')
+  const levelLabel = translateText('Niveau', language)
+  const durationLabel = translateText('Durée', language)
+  const levelText = escapeXml(translateText(safeProfile.level || 'Fondamental', language))
   const durationText = escapeXml(safeProfile.estimatedDuration || '6 h')
-  const brandBadge = escapeXml('SKILLUP · FICHE SUJET')
+  const brandBadge = escapeXml(translateText('SKILLUP · FICHE SUJET', language))
   const subText = escapeXml(
     safeSlice(safeProfile.qualifier || safeProfile.subtitle || '', 56),
   )
@@ -884,11 +920,11 @@ export function buildSubjectIllustrationSvg(profile) {
     `<stop offset="100%" stop-color="${palette.bgEnd}" />`,
     '</linearGradient>',
     '<radialGradient id="orangeGlow" cx="78%" cy="22%" r="55%">',
-    `<stop offset="0%" stop-color="#FF6B2C" stop-opacity="0.28" />`,
+    `<stop offset="0%" stop-color="#FF6B2C" stop-opacity="${theme === 'light' ? '0.14' : '0.28'}" />`,
     '<stop offset="100%" stop-color="#FF6B2C" stop-opacity="0" />',
     '</radialGradient>',
     '<radialGradient id="mintGlow" cx="18%" cy="84%" r="45%">',
-    `<stop offset="0%" stop-color="${palette.mint}" stop-opacity="0.16" />`,
+    `<stop offset="0%" stop-color="${palette.mint}" stop-opacity="${theme === 'light' ? '0.1' : '0.16'}" />`,
     `<stop offset="100%" stop-color="${palette.mint}" stop-opacity="0" />`,
     '</radialGradient>',
     '</defs>',
@@ -941,19 +977,23 @@ function sanitizeSvgForGallery(rawSvg) {
 }
 
 // Planche 2 (800x500) : Diagramme visuel de flux / architecture en 4 étapes connectées
-function buildFlowPlateSvg(profile) {
-  const palette = getSvgPalette()
+function buildFlowPlateSvg(profile, options = {}) {
+  const { theme = 'dark', language = 'fr' } = options || {}
+  const palette = getSvgPalette(theme)
   const safeProfile = profile || {}
   const titleText = escapeXml(safeSlice(safeProfile.displayTitle || 'Sujet SkillUp', 34))
   const flowTitle = escapeXml(safeSlice(safeProfile.flowDiagram?.title || 'Architecture & Flux', 54))
-  const flowBadge = escapeXml('SCHÉMA DE FLUX · COURS')
+  const flowBadge = escapeXml(translateText('SCHÉMA DE FLUX · COURS', language))
   const footerFlowLine = escapeXml(
-    'Parcours logique : entrée structurée → traitement maîtrisé → contrôle qualité → résultat fiable',
+    translateText(
+      'Parcours logique : entrée structurée → traitement maîtrisé → contrôle qualité → résultat fiable',
+      language,
+    ),
   )
   const rawSteps = Array.isArray(safeProfile.flowDiagram?.steps) && safeProfile.flowDiagram.steps.length > 0
     ? safeProfile.flowDiagram.steps.slice(0, 4)
     : (safeProfile.diagramNodes || []).slice(0, 4).map((node, idx) => ({
-        stepLabel: `Étape ${idx + 1}`,
+        stepLabel: translateText(`Étape ${idx + 1}`, language),
         title: node.title,
         detail: node.role,
         metricTag: node.keywords?.[0] || 'Repère',
@@ -965,7 +1005,7 @@ function buildFlowPlateSvg(profile) {
       const boxX = 44 + idx * 182
       const accent = accents[idx % accents.length]
       const label = escapeXml(
-        safeSlice(step.stepLabel || `Étape ${idx + 1}`, 14),
+        safeSlice(translateText(step.stepLabel || `Étape ${idx + 1}`, language), 14),
       )
       const stepTitle = escapeXml(safeSlice(step.title || '', 18))
       const tag = escapeXml(safeSlice(step.metricTag || '', 18))
@@ -1011,16 +1051,17 @@ function buildFlowPlateSvg(profile) {
 }
 
 // Planche 3 (800x500) : Feuille de route et repères de maîtrise
-function buildRoadmapPlateSvg(profile) {
-  const palette = getSvgPalette()
+function buildRoadmapPlateSvg(profile, options = {}) {
+  const { theme = 'dark', language = 'fr' } = options || {}
+  const palette = getSvgPalette(theme)
   const safeProfile = profile || {}
   const titleText = escapeXml(safeSlice(safeProfile.displayTitle || 'Sujet SkillUp', 34))
   const goldenRule = escapeXml(
     safeSlice(safeProfile.memoCard?.goldenRule || safeProfile.subtitle || '', 74),
   )
-  const roadmapBadge = escapeXml('REPÈRES & FEUILLE DE ROUTE')
+  const roadmapBadge = escapeXml(translateText('REPÈRES & FEUILLE DE ROUTE', language))
   const footerRoadmap = escapeXml(
-    '4 piliers structurés · Quiz de validation · Fiche mémo synthétique',
+    translateText('4 piliers structurés · Quiz de validation · Fiche mémo synthétique', language),
   )
   const concepts = (safeProfile.keyConcepts || []).slice(0, 4)
   const accents = [palette.accent, palette.mint, palette.amber, palette.accentSoft]
@@ -1069,7 +1110,9 @@ function buildRoadmapPlateSvg(profile) {
 }
 
 // Construit la galerie de 3 planches visuelles SVG sécurisées (overview, flow, roadmap)
-export function buildSubjectVisualGallery(profile) {
+export function buildSubjectVisualGallery(profile, options = {}) {
+  const { theme = 'dark', language = 'fr' } =
+    typeof options === 'string' ? { theme: options } : options || {}
   const safeProfile = profile || {}
   const title = safeProfile.displayTitle || 'Sujet informatique'
 
@@ -1079,21 +1122,21 @@ export function buildSubjectVisualGallery(profile) {
       title: 'Vue d’ensemble',
       caption: `Synthèse visuelle, niveau et concepts clés de ${title}`,
       alt: `Illustration de vue d'ensemble pour ${title}`,
-      rawSvg: buildSubjectIllustrationSvg(safeProfile),
+      rawSvg: buildSubjectIllustrationSvg(safeProfile, { theme, language }),
     },
     {
       id: 'flow',
       title: 'Architecture & Flux',
       caption: safeProfile.flowDiagram?.title || `Flux d'exécution et couches de ${title}`,
       alt: `Schéma de flux et d'architecture pour ${title}`,
-      rawSvg: buildFlowPlateSvg(safeProfile),
+      rawSvg: buildFlowPlateSvg(safeProfile, { theme, language }),
     },
     {
       id: 'roadmap',
       title: 'Feuille de route',
       caption: `Les 4 piliers essentiels à maîtriser sur ${title}`,
       alt: `Planche feuille de route et concepts clés pour ${title}`,
-      rawSvg: buildRoadmapPlateSvg(safeProfile),
+      rawSvg: buildRoadmapPlateSvg(safeProfile, { theme, language }),
     },
   ]
 

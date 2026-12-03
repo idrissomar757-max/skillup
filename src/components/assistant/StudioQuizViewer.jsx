@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useState } from 'react'
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 
@@ -198,5 +199,7 @@ function StudioQuizViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioQuizViewer
+const LocalizedStudioQuizViewer = withLocalization(StudioQuizViewer)
+
+export default LocalizedStudioQuizViewer
 

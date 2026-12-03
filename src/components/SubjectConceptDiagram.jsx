@@ -1,4 +1,7 @@
-﻿import { useId, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useId, useState } from 'react'
+import { useLanguage } from '../i18n/languageCore.js'
+import { translateText } from '../i18n/translations.js'
 
 // Positions des 4 pôles pédagogiques autour du nœud central dans le viewBox 680x340
 const NODE_LAYOUTS = [
@@ -20,6 +23,7 @@ function truncateDiagramText(text, maxLen = 22) {
 // Schéma conceptuel interactif à 4 pôles avec Mode Exploration et Mode Simulation pas-à-pas
 // Props : profile (objet retourné par resolveSubjectProfile)
 function SubjectConceptDiagram({ profile }) {
+  const { language } = useLanguage()
   const rawUid = useId().replace(/:/g, '')
   const centerGlowId = `subject-diagram-glow-${rawUid}`
   const gridPatternId = `subject-diagram-grid-${rawUid}`
@@ -49,7 +53,7 @@ function SubjectConceptDiagram({ profile }) {
   const activeIndex = nodes.findIndex((node) => node.id === activeNode.id)
   const activeLayout = NODE_LAYOUTS[activeIndex] || NODE_LAYOUTS[0]
   const centerTitle = truncateDiagramText(profile.displayTitle, 20)
-  const centerDomain = truncateDiagramText(profile.domainLabel, 24)
+  const centerDomain = truncateDiagramText(translateText(profile.domainLabel, language), 24)
 
   function handleSelectNode(nodeId) {
     setSelectedNodeId(nodeId)
@@ -60,13 +64,16 @@ function SubjectConceptDiagram({ profile }) {
       if (matchedStepPos >= 0) {
         setSimStepIndex(matchedStepPos)
         const stepObj = simSteps[matchedStepPos]
-        const stepLabel = `Étape ${matchedStepPos + 1} / ${simSteps.length} · ${matchedNode?.title || ''}`
+        const stepLabel = translateText(`Étape ${matchedStepPos + 1} / ${simSteps.length} · ${matchedNode?.title || ''}`, language)
         setDiagramAnnouncement(`${stepLabel} — ${stepObj?.actionLabel || ''}`)
         return
       }
     }
     if (matchedNode) {
-      const poleHeader = `Pôle ${String(matchedNodeIdx + 1).padStart(2, '0')} · ${matchedNode.role}`
+      const poleHeader = translateText(
+        `Pôle ${String(matchedNodeIdx + 1).padStart(2, '0')} · ${matchedNode.role}`,
+        language,
+      )
       setDiagramAnnouncement(`${poleHeader} — ${matchedNode.title}`)
     }
   }
@@ -75,7 +82,10 @@ function SubjectConceptDiagram({ profile }) {
     setSimStepIndex(nextIndex)
     const stepObj = simSteps[nextIndex]
     const nodeObj = nodes.find((n) => n.id === stepObj?.nodeId)
-    const stepLabel = `Étape ${nextIndex + 1} / ${simSteps.length} · ${nodeObj?.title || ''}`
+    const stepLabel = translateText(
+      `Étape ${nextIndex + 1} / ${simSteps.length} · ${nodeObj?.title || ''}`,
+      language,
+    )
     setDiagramAnnouncement(`${stepLabel} — ${stepObj?.actionLabel || ''}`)
   }
 
@@ -117,7 +127,7 @@ function SubjectConceptDiagram({ profile }) {
                 aria-pressed={!isSimulateMode}
                 onClick={() => {
                   setInteractionMode('explore')
-                  setDiagramAnnouncement('Mode Exploration')
+                  setDiagramAnnouncement(translateText('Mode Exploration', language))
                 }}
               >
                 Mode Exploration
@@ -128,7 +138,7 @@ function SubjectConceptDiagram({ profile }) {
                 aria-pressed={isSimulateMode}
                 onClick={() => {
                   setInteractionMode('simulate')
-                  setDiagramAnnouncement('Mode Simulation')
+                  setDiagramAnnouncement(translateText('Mode Simulation', language))
                 }}
               >
                 Mode Simulation
@@ -305,7 +315,10 @@ function SubjectConceptDiagram({ profile }) {
                 fontSize="11"
                 fontWeight="600"
               >
-                {isSimulateMode ? `Simulation · ${safeSimIndex + 1}/${simSteps.length}` : 'Cœur du sujet'}
+                {translateText(
+                  isSimulateMode ? `Simulation · ${safeSimIndex + 1}/${simSteps.length}` : 'Cœur du sujet',
+                  language,
+                )}
               </text>
             </g>
 
@@ -429,5 +442,7 @@ function SubjectConceptDiagram({ profile }) {
   )
 }
 
-export default SubjectConceptDiagram
+const LocalizedSubjectConceptDiagram = withLocalization(SubjectConceptDiagram)
+
+export default LocalizedSubjectConceptDiagram
 

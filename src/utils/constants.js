@@ -2,6 +2,8 @@
 
 // Clés utilisées dans le localStorage (section 7.3 + historique, projets et outils Assistant)
 export const STORAGE_KEYS = {
+  LANGUAGE: 'skillup_language',
+  THEME: 'skillup_theme',
   FAVORIS: 'skillup_favoris',
   TACHES: 'skillup_taches',
   CONVERSATIONS: 'skillup_conversations',

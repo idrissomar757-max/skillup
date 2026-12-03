@@ -1,4 +1,5 @@
-﻿// Bouton de bascule favori : 2 états verre / orange clair + cœur plein (section 9.4)
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+// Bouton de bascule favori : 2 états verre / orange clair + cœur plein (section 9.4)
 // Props : isFavorite (booléen), onToggle (callback), showLabel (booléen facultatif pour le Détail),
 // resourceTitle (chaîne facultative pour l'accessibilité), className (classes CSS facultatives)
 function FavoriteButton({
@@ -39,5 +40,7 @@ function FavoriteButton({
   )
 }
 
-export default FavoriteButton
+const LocalizedFavoriteButton = withLocalization(FavoriteButton)
+
+export default LocalizedFavoriteButton
 

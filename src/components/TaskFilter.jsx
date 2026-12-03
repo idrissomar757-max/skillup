@@ -1,4 +1,5 @@
-﻿import { TASK_FILTERS } from '../utils/constants.js'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { TASK_FILTERS } from '../utils/constants.js'
 
 // Filtres de la liste des tâches (Module 3 : Toutes / En cours / Terminées)
 // Props : value (filtre actif), onChange (callback)
@@ -20,5 +21,7 @@ function TaskFilter({ value, onChange }) {
   )
 }
 
-export default TaskFilter
+const LocalizedTaskFilter = withLocalization(TaskFilter)
+
+export default LocalizedTaskFilter
 

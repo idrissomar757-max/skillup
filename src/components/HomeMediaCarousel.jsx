@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import FavoriteButton from './FavoriteButton.jsx'
 import { getCoverUrl } from '../utils/helpers.js'
@@ -540,5 +541,7 @@ function HomeMediaCarousel({ isFavorite, onToggleFavorite }) {
   )
 }
 
-export default HomeMediaCarousel
+const LocalizedHomeMediaCarousel = withLocalization(HomeMediaCarousel)
+
+export default LocalizedHomeMediaCarousel
 

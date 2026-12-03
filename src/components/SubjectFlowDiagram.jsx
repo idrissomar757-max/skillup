@@ -1,4 +1,7 @@
-﻿import { useId, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useId, useState } from 'react'
+import { useLanguage } from '../i18n/languageCore.js'
+import { translateText } from '../i18n/translations.js'
 
 const MODE_LABELS = {
   flow: 'Diagramme de flux',
@@ -24,6 +27,7 @@ function truncateSvgLabel(text, maxLen = 19) {
 // Diagramme interactif de flux / architecture / comparatif (SVG déclaratif + tableau comparatif)
 // Props : flowDiagram ({ title, subtitle, mode, steps, comparisons }), subjectTitle
 function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
+  const { language } = useLanguage()
   const headingId = useId()
   const gridId = `flow-grid-${headingId.replace(/:/g, '')}`
 
@@ -45,7 +49,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
 
   function handleSelectStep(step, pos) {
     setSelectedStepId(step.id)
-    const stepText = step.stepLabel || `Étape ${pos + 1}`
+    const stepText = translateText(step.stepLabel || `Étape ${pos + 1}`, language)
     setFlowAnnouncement(`${stepText} — ${step.title}. ${step.detail || ''}`)
   }
 
@@ -77,7 +81,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
               aria-pressed={!showComparison}
               onClick={() => {
                 setViewMode('diagram')
-                setFlowAnnouncement('Vue Diagramme')
+                setFlowAnnouncement(translateText('Vue Diagramme', language))
               }}
             >
               Vue Diagramme
@@ -88,7 +92,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
               aria-pressed={showComparison}
               onClick={() => {
                 setViewMode('comparison')
-                setFlowAnnouncement('Tableau comparatif')
+                setFlowAnnouncement(translateText('Tableau comparatif', language))
               }}
             >
               Tableau comparatif
@@ -129,8 +133,8 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
               const tone = STEP_TONES[pos] || STEP_TONES[0]
               const nextX = x + nodeW
               const arrowEndX = nextX + gap - 4
-              const svgStepLabel = step.stepLabel || `Étape ${pos + 1}`
-              const svgMetricTag = step.metricTag || 'Étape clé'
+              const svgStepLabel = translateText(step.stepLabel || `Étape ${pos + 1}`, language)
+              const svgMetricTag = translateText(step.metricTag || 'Étape clé', language)
 
               return (
                 <g key={`flow-svg-${step.id}`}>
@@ -268,5 +272,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
   )
 }
 
-export default SubjectFlowDiagram
+const LocalizedSubjectFlowDiagram = withLocalization(SubjectFlowDiagram)
+
+export default LocalizedSubjectFlowDiagram
 

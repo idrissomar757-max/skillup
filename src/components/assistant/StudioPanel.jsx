@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useState } from 'react'
 import { STUDIO_FORMATS } from '../../utils/constants.js'
 import ErrorMessage from '../ErrorMessage.jsx'
 import AssistantThinkingLoader from './AssistantThinkingLoader.jsx'
@@ -279,5 +280,7 @@ function StudioPanel({
   )
 }
 
-export default StudioPanel
+const LocalizedStudioPanel = withLocalization(StudioPanel)
+
+export default LocalizedStudioPanel
 

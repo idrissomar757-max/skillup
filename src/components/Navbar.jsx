@@ -1,6 +1,8 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import SkillUpLogo from './SkillUpLogo.jsx'
+import { useLanguage } from '../i18n/languageCore.js'
 
 // Liens de navigation : chemin, libellé complet, libellé court mobile, icône bootstrap-icons
 const NAV_LINKS = [
@@ -11,24 +13,42 @@ const NAV_LINKS = [
   { to: '/assistant', label: 'Assistant IA', mobileLabel: 'Assistant', icon: 'bi-stars', end: false },
 ]
 
-// Navbar persistante (Module 5) : pilule desktop, burger tablette, barre d'onglets mobile
-function Navbar() {
+// Langues proposées dans le sélecteur
+const LANGUAGE_OPTIONS = [
+  { code: 'fr', shortLabel: 'FR', label: 'Français' },
+  { code: 'en', shortLabel: 'EN', label: 'English' },
+  { code: 'ar', shortLabel: 'عربي', label: 'العربية' },
+]
+
+// Navbar persistante (Module 5) : pilule desktop, burger tablette, barre d'onglets mobile,
+// sélecteur de langue et bouton de thème sombre / clair
+function Navbar({ theme, onToggleTheme }) {
+  const { language, setLanguage } = useLanguage()
   // État du menu burger (tablette 576–991 px) : ouvert ou fermé
   const [isOpen, setIsOpen] = useState(false)
+  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false)
 
-  // Fermeture du menu burger avec la touche Échap (accessibilité clavier)
+  // Fermeture des menus avec la touche Échap (accessibilité clavier)
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen && !isLanguageMenuOpen) {
       return undefined
     }
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
         setIsOpen(false)
+        setIsLanguageMenuOpen(false)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen])
+  }, [isOpen, isLanguageMenuOpen])
+
+  const languageLabel =
+    language === 'ar'
+      ? 'لغة الواجهة'
+      : language === 'en'
+        ? 'Interface language'
+        : 'Langue de l’interface'
 
   return (
     <>
@@ -54,6 +74,61 @@ function Navbar() {
             </div>
 
             <div className="navbar-end-actions">
+              {/* Sélecteur de langue (FR / EN / عربي) */}
+              <div className="language-picker">
+                <button
+                  className="language-picker-trigger glass--float"
+                  type="button"
+                  aria-label={languageLabel}
+                  aria-expanded={isLanguageMenuOpen}
+                  aria-haspopup="true"
+                  title={languageLabel}
+                  onClick={() => setIsLanguageMenuOpen((open) => !open)}
+                >
+                  <i className="bi bi-translate" aria-hidden="true"></i>
+                  <span>{LANGUAGE_OPTIONS.find((option) => option.code === language)?.shortLabel}</span>
+                  <i className="bi bi-chevron-down language-picker-chevron" aria-hidden="true"></i>
+                </button>
+                {isLanguageMenuOpen && (
+                  <div className="language-picker-menu glass--float" aria-label={languageLabel}>
+                    {LANGUAGE_OPTIONS.map((option) => (
+                      <button
+                        key={option.code}
+                        type="button"
+                        className={`language-picker-option ${language === option.code ? 'is-active' : ''}`}
+                        aria-pressed={language === option.code}
+                        onClick={() => {
+                          setLanguage(option.code)
+                          setIsLanguageMenuOpen(false)
+                        }}
+                      >
+                        <span translate="no" lang={option.code} dir={option.code === 'ar' ? 'rtl' : 'ltr'}>
+                          {option.label}
+                        </span>
+                        {language === option.code && (
+                          <i className="bi bi-check2" aria-hidden="true"></i>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Bouton de bascule entre le mode sombre et le mode clair */}
+              <button
+                className="theme-toggle-btn glass--float"
+                type="button"
+                onClick={onToggleTheme}
+                aria-label={`Activer le mode ${theme === 'dark' ? 'clair' : 'sombre'}`}
+                aria-pressed={theme === 'light'}
+                title={`Activer le mode ${theme === 'dark' ? 'clair' : 'sombre'}`}
+              >
+                <i
+                  className={`bi ${theme === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'}`}
+                  aria-hidden="true"
+                ></i>
+              </button>
+
               {/* Bouton burger sur tablette (576–991 px) ; sur mobile < 576 px, barre d'onglets en bas */}
               <button
                 className="navbar-burger-btn glass--float d-none d-sm-inline-flex d-lg-none"
@@ -107,4 +182,6 @@ function Navbar() {
   )
 }
 
-export default Navbar
+const LocalizedNavbar = withLocalization(Navbar)
+
+export default LocalizedNavbar

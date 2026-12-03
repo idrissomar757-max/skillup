@@ -1,4 +1,5 @@
-﻿import { useEffect, useId, useRef, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import useLocalStorage from '../hooks/useLocalStorage.js'
 import StatCard from '../components/StatCard.jsx'
@@ -1135,5 +1136,7 @@ function Home({
   )
 }
 
-export default Home
+const LocalizedHome = withLocalization(Home)
+
+export default LocalizedHome
 

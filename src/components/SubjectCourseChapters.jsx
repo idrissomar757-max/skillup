@@ -1,4 +1,7 @@
-﻿import { useEffect, useId, useRef, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/languageCore.js'
+import { translateText } from '../i18n/translations.js'
 
 // Lecteur interactif des chapitres structurés d'un cours de sujet
 // Props : chapters, subjectTitle, completedChapterIds, onToggleChapterComplete
@@ -8,6 +11,7 @@ function SubjectCourseChapters({
   completedChapterIds = [],
   onToggleChapterComplete,
 }) {
+  const { language } = useLanguage()
   const headingId = useId()
   const safeChapters = Array.isArray(chapters) ? chapters.filter((ch) => ch && ch.id) : []
   const [selectedChapterId, setSelectedChapterId] = useState(safeChapters[0]?.id || '')
@@ -46,7 +50,10 @@ function SubjectCourseChapters({
     const nextPos = safeChapters.findIndex((ch) => ch.id === nextChapterId)
     const nextCh = safeChapters[nextPos]
     if (nextCh) {
-      const chLabel = `Chapitre ${String(nextCh.order || nextPos + 1).padStart(2, '0')}`
+      const chLabel = translateText(
+        `Chapitre ${String(nextCh.order || nextPos + 1).padStart(2, '0')}`,
+        language,
+      )
       setLiveAnnouncement(`${chLabel} : ${nextCh.title}`)
     }
   }
@@ -94,7 +101,7 @@ function SubjectCourseChapters({
       if (copiedOk) {
         setCopyFailedChapterId('')
         setCopiedChapterId(activeChapter.id)
-        setLiveAnnouncement('Exemple copié dans le presse-papiers')
+        setLiveAnnouncement(translateText('Exemple copié dans le presse-papiers', language))
         copyTimerRef.current = setTimeout(() => {
           setCopiedChapterId('')
         }, 2000)
@@ -102,7 +109,7 @@ function SubjectCourseChapters({
         setCopiedChapterId('')
         setCopyFailedChapterId(activeChapter.id)
         setLiveAnnouncement(
-          "Copie impossible dans ce navigateur. Sélectionne l'extrait manuellement.",
+          translateText("Copie impossible dans ce navigateur. Sélectionne l'extrait manuellement.", language),
         )
       }
     } catch {
@@ -112,7 +119,7 @@ function SubjectCourseChapters({
       setCopiedChapterId('')
       setCopyFailedChapterId(activeChapter.id)
       setLiveAnnouncement(
-        "Copie impossible dans ce navigateur. Sélectionne l'extrait manuellement.",
+        translateText("Copie impossible dans ce navigateur. Sélectionne l'extrait manuellement.", language),
       )
     }
   }
@@ -250,7 +257,10 @@ function SubjectCourseChapters({
                 onClick={() => {
                   onToggleChapterComplete(activeChapter.id)
                   setLiveAnnouncement(
-                    isCompleted ? 'Chapitre marqué comme non lu' : 'Chapitre marqué comme lu',
+                    translateText(
+                      isCompleted ? 'Chapitre marqué comme non lu' : 'Chapitre marqué comme lu',
+                      language,
+                    ),
                   )
                 }}
               >
@@ -387,5 +397,7 @@ function SubjectCourseChapters({
   )
 }
 
-export default SubjectCourseChapters
+const LocalizedSubjectCourseChapters = withLocalization(SubjectCourseChapters)
+
+export default LocalizedSubjectCourseChapters
 

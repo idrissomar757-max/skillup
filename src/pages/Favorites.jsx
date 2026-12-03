@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ResourceCard from '../components/ResourceCard.jsx'
 import EmptyState from '../components/EmptyState.jsx'
@@ -136,5 +137,7 @@ function Favorites({ favoris = [], isFavorite, onToggleFavorite }) {
   )
 }
 
-export default Favorites
+const LocalizedFavorites = withLocalization(Favorites)
+
+export default LocalizedFavorites
 

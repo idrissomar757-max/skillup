@@ -1,4 +1,5 @@
-﻿import { lazy, Suspense, useEffect, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import SearchBar from '../components/SearchBar.jsx'
@@ -10,11 +11,32 @@ import EmptyState from '../components/EmptyState.jsx'
 import { getOpenLibraryErrorMessage, searchResources } from '../services/openLibraryService.js'
 import { DOMAINS } from '../utils/constants.js'
 import { normalizeResource } from '../utils/helpers.js'
+import { useLanguage } from '../i18n/languageCore.js'
+import { translateText } from '../i18n/translations.js'
 
 const SubjectDetailView = lazy(() => import('../components/SubjectDetailView.jsx'))
 
-function formatResultsSummarySuffix(count, query, domainLabel) {
-  const translatedDomain = domainLabel || ''
+function formatResultsSummarySuffix(count, query, domainLabel, language) {
+  const translatedDomain = domainLabel ? translateText(domainLabel, language) : ''
+  if (language === 'en') {
+    const noun = count === 1 ? 'result' : 'results'
+    const queryPart = query ? ` for “${query}”` : ''
+    const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
+    return ` ${noun}${queryPart}${domainPart}`
+  }
+  if (language === 'ar') {
+    let noun = 'نتيجة'
+    if (count === 1) {
+      noun = 'نتيجة واحدة'
+    } else if (count === 2) {
+      noun = 'نتيجتان'
+    } else if (count >= 3 && count <= 10) {
+      noun = 'نتائج'
+    }
+    const queryPart = query ? ` لـ «${query}»` : ''
+    const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
+    return ` ${noun}${queryPart}${domainPart}`
+  }
   const noun = count > 1 ? 'résultats' : 'résultat'
   const queryPart = query ? ` pour « ${query} »` : ''
   const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
@@ -30,6 +52,7 @@ function ResourcesCatalog({
   isFavorite,
   onToggleFavorite,
 }) {
+  const { language } = useLanguage()
 
   // Brouillon de saisie couplé à l'URL courante : toute navigation externe (Navbar, Retour/Avancer)
   // resynchronise automatiquement le champ sans useEffect ni setState synchrone.
@@ -145,13 +168,14 @@ function ResourcesCatalog({
     resources.length,
     motCleSoumis,
     domaine ? activeDomainLabel : '',
+    language,
   )
 
   let statusAnnouncement = ''
   if (!showLoading && !error) {
     statusAnnouncement =
       resources.length === 0
-        ? 'Aucun livre trouvé'
+        ? translateText('Aucun livre trouvé', language)
         : `${resources.length}${summarySuffix}`
   }
 
@@ -276,6 +300,8 @@ function ResourcesCatalog({
   )
 }
 
+const LocalizedResourcesCatalog = withLocalization(ResourcesCatalog)
+
 // Catalogue de ressources : recherche par mot-clé et filtre par domaine synchronisés avec l'URL (Module 1)
 // Affiche également la vue dédiée d'un sujet associé lorsqu'un paramètre ?sujet= est présent (strictement 6 routes).
 // Props : isFavorite (fonction id -> booléen), onToggleFavorite (fonction resource -> void)
@@ -339,7 +365,7 @@ function Resources({ isFavorite, onToggleFavorite }) {
   }
 
   return (
-    <ResourcesCatalog
+    <LocalizedResourcesCatalog
       motCleSoumis={motCleSoumis}
       domaine={domaine}
       rawSubject={rawSubject}
@@ -351,4 +377,6 @@ function Resources({ isFavorite, onToggleFavorite }) {
   )
 }
 
-export default Resources
+const LocalizedResources = withLocalization(Resources)
+
+export default LocalizedResources

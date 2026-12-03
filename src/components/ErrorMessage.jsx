@@ -1,4 +1,5 @@
-﻿// Message d'erreur convivial (section 9.2 : --error-ink + bi-exclamation-circle, role="alert")
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+// Message d'erreur convivial (section 9.2 : --error-ink + bi-exclamation-circle, role="alert")
 // Props : message, title (facultatif), variant ('banner' | 'card'), children (facultatif)
 function ErrorMessage({ message, title, variant = 'banner', children }) {
   if (variant === 'card') {
@@ -30,5 +31,7 @@ function ErrorMessage({ message, title, variant = 'banner', children }) {
   )
 }
 
-export default ErrorMessage
+const LocalizedErrorMessage = withLocalization(ErrorMessage)
+
+export default LocalizedErrorMessage
 

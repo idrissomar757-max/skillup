@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useState } from 'react'
 import { ASSISTANT_TAGS, ASSISTANT_TOOLS } from '../../utils/constants.js'
 import SkillUpLogo from '../SkillUpLogo.jsx'
 
@@ -497,5 +498,7 @@ function AssistantSidebar({
   )
 }
 
-export default AssistantSidebar
+const LocalizedAssistantSidebar = withLocalization(AssistantSidebar)
+
+export default LocalizedAssistantSidebar
 

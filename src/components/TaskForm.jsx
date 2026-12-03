@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useRef, useState } from 'react'
 import { TASK_STATUS } from '../utils/constants.js'
 import { isValidIsoDate } from '../utils/helpers.js'
 
@@ -178,5 +179,7 @@ function TaskForm({ onAddTask }) {
   )
 }
 
-export default TaskForm
+const LocalizedTaskForm = withLocalization(TaskForm)
+
+export default LocalizedTaskForm
 

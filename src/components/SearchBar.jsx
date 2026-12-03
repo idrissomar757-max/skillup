@@ -1,4 +1,5 @@
-﻿import { useRef } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useRef } from 'react'
 // Formulaire de recherche contrôlé en pilule de verre (Module 1, charte section 9.4).
 // Props : value (texte saisi), onChange (reçoit le nouveau texte),
 // onSubmit (appelée quand on valide avec le bouton ou la touche Entrée),
@@ -60,5 +61,7 @@ function SearchBar({ value, onChange, onSubmit, onClear }) {
   )
 }
 
-export default SearchBar
+const LocalizedSearchBar = withLocalization(SearchBar)
+
+export default LocalizedSearchBar
 

@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useEffect, useRef, useState } from 'react'
 
 const PLAYBACK_RATES = [0.9, 1, 1.25]
 const WAVE_BARS = ['w1', 'w2', 'w3', 'w4', 'w5']
@@ -294,5 +295,7 @@ function StudioAudioViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioAudioViewer
+const LocalizedStudioAudioViewer = withLocalization(StudioAudioViewer)
+
+export default LocalizedStudioAudioViewer
 

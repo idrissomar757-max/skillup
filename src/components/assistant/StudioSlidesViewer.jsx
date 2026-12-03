@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useState } from 'react'
 
 // Visionneuse interactive de Slide Deck (diapositives pédagogiques) dans le Studio SkillUp
 function StudioSlidesViewer({ artifact, onExport }) {
@@ -161,5 +162,7 @@ function StudioSlidesViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioSlidesViewer
+const LocalizedStudioSlidesViewer = withLocalization(StudioSlidesViewer)
+
+export default LocalizedStudioSlidesViewer
 

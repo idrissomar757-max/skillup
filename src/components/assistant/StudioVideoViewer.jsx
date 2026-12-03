@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useEffect, useRef, useState } from 'react'
 import { exportScenesToWebm, isBrowserVideoExportSupported } from '../../utils/mediaExport.js'
 
 const SCENE_AUTO_DURATION_MS = 5000
@@ -454,5 +455,7 @@ function StudioVideoViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioVideoViewer
+const LocalizedStudioVideoViewer = withLocalization(StudioVideoViewer)
+
+export default LocalizedStudioVideoViewer
 

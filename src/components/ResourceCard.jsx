@@ -1,7 +1,9 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCoverUrl } from '../utils/helpers.js'
 import { buildGuaranteedResourceSubjects } from '../utils/resourceSubjects.js'
+import { useLanguage } from '../i18n/languageCore.js'
 import FavoriteButton from './FavoriteButton.jsx'
 
 const UNKNOWN_AUTHOR_SENTINELS = new Set([
@@ -22,6 +24,7 @@ function ResourceCard({
   prioritizeCover = false,
   headingLevel = 'h2',
 }) {
+  const { language } = useLanguage()
   const [loadedUrl, setLoadedUrl] = useState(null)
   const [failedUrl, setFailedUrl] = useState(null)
 
@@ -38,13 +41,21 @@ function ResourceCard({
   const hasRealTitle = Boolean(rawTitle) && !UNTITLED_SENTINELS.has(rawTitle)
   const safeTitle = hasRealTitle
     ? rawTitle
-    : 'Sans titre'
+    : language === 'en'
+      ? 'Untitled'
+      : language === 'ar'
+        ? 'بلا عنوان'
+        : 'Sans titre'
 
   const rawAuthor = typeof resource.author === 'string' ? resource.author.trim() : ''
   const hasRealAuthor = Boolean(rawAuthor) && !UNKNOWN_AUTHOR_SENTINELS.has(rawAuthor)
   const safeAuthor = hasRealAuthor
     ? rawAuthor
-    : 'Auteur inconnu'
+    : language === 'en'
+      ? 'Unknown author'
+      : language === 'ar'
+        ? 'مؤلف غير معروف'
+        : 'Auteur inconnu'
 
   const coverUrl = getCoverUrl(resource.coverId, 'M')
   const retinaCoverUrl = getCoverUrl(resource.coverId, 'L')
@@ -196,4 +207,6 @@ function ResourceCard({
   )
 }
 
-export default ResourceCard
+const LocalizedResourceCard = withLocalization(ResourceCard)
+
+export default LocalizedResourceCard

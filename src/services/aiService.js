@@ -7,9 +7,25 @@ const aiApi = axios.create({
   timeout: 30000,
 })
 
-// Consigne de langue ajoutée aux formats du Studio
-const ARTIFACT_LANGUAGE_INSTRUCTION =
-  'Rédige tous les titres, explications, questions, libellés et contenus pédagogiques générés en français. Conserve exactement les noms des champs JSON indiqués dans la structure demandée.'
+function getSystemInstruction(language = 'fr') {
+  if (language === 'en') {
+    return 'You are an educational assistant. Answer clearly and concisely in English for a computer science student. Keep generated learning materials and explanations in English.'
+  }
+  if (language === 'ar') {
+    return 'أنت مساعد تعليمي. أجب باللغة العربية الفصحى بوضوح وإيجاز لطالب في علوم الحاسوب. اجعل الشروحات والمواد التعليمية المُنشأة باللغة العربية.'
+  }
+  return AI_SYSTEM_INSTRUCTION
+}
+
+function getArtifactLanguageInstruction(language = 'fr') {
+  if (language === 'en') {
+    return 'Write all human-readable titles, explanations, questions, labels, and generated learning content in English. Keep the JSON field names exactly as shown in the required schema.'
+  }
+  if (language === 'ar') {
+    return 'اكتب جميع العناوين والشروحات والأسئلة والتسميات والمحتوى التعليمي المُنشأ باللغة العربية الفصحى. أبقِ أسماء حقول JSON كما هي تماماً في البنية المطلوبة.'
+  }
+  return 'Rédige tous les titres, explications, questions, libellés et contenus pédagogiques générés en français. Conserve exactement les noms des champs JSON indiqués dans la structure demandée.'
+}
 
 // Consignes dédiées à chaque format du Studio pédagogique
 const STUDIO_FORMAT_INSTRUCTIONS = {
@@ -217,6 +233,7 @@ export async function askAssistant(
   signal,
   history = [],
   extraSystemContext = '',
+  language = 'fr',
 ) {
   const apiKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AI_API_KEY) || ''
 
@@ -227,7 +244,7 @@ export async function askAssistant(
     throw error
   }
 
-  const baseInstruction = AI_SYSTEM_INSTRUCTION
+  const baseInstruction = getSystemInstruction(language)
   const systemText = extraSystemContext
     ? `${baseInstruction}\n\n${extraSystemContext}`
     : baseInstruction
@@ -281,6 +298,7 @@ export async function generateStudioArtifact({
   attachment = null,
   extraSystemContext = '',
   signal,
+  language = 'fr',
 }) {
   const apiKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AI_API_KEY) || ''
   if (!apiKey || !apiKey.trim()) {
@@ -321,7 +339,7 @@ export async function generateStudioArtifact({
     throw error
   }
 
-  const baseInstruction = AI_SYSTEM_INSTRUCTION
+  const baseInstruction = getSystemInstruction(language)
   const systemText = extraSystemContext
     ? `${baseInstruction}\n\n${extraSystemContext}`
     : baseInstruction
@@ -335,7 +353,7 @@ export async function generateStudioArtifact({
         role: 'user',
         parts: [
           {
-            text: `${spec.prompt}\n\n${ARTIFACT_LANGUAGE_INSTRUCTION}\n\nStudy sources:\n${sourceBlocks.join('\n\n')}`,
+            text: `${spec.prompt}\n\n${getArtifactLanguageInstruction(language)}\n\nStudy sources:\n${sourceBlocks.join('\n\n')}`,
           },
         ],
       },

@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { useState } from 'react'
 
 const BRANCH_TONES = ['tone-ember', 'tone-mint', 'tone-amber', 'tone-peach']
 
@@ -140,5 +141,7 @@ function StudioMindMapViewer({ artifact, onExport }) {
   )
 }
 
-export default StudioMindMapViewer
+const LocalizedStudioMindMapViewer = withLocalization(StudioMindMapViewer)
+
+export default LocalizedStudioMindMapViewer
 

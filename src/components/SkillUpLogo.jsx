@@ -1,4 +1,5 @@
-﻿import { useId } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useId } from 'react'
 
 // Logo officiel SkillUp : squircle verre + 3 barres montantes + point orange ember
 function SkillUpLogo({ size = 32, className = '' }) {
@@ -46,5 +47,7 @@ function SkillUpLogo({ size = 32, className = '' }) {
   )
 }
 
-export default SkillUpLogo
+const LocalizedSkillUpLogo = withLocalization(SkillUpLogo)
+
+export default LocalizedSkillUpLogo
 

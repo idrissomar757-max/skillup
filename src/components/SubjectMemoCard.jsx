@@ -1,4 +1,5 @@
-﻿import { useId, useState } from 'react'
+﻿import { withLocalization } from '../i18n/withLocalization.jsx'
+import { useId, useState } from 'react'
 
 // Fiche mémo synthétique : règle d'or, repères essentiels et checklist interactive de révision
 // Props : memoCard ({ title, goldenRule, items, checklist }), subjectTitle
@@ -105,5 +106,7 @@ function SubjectMemoCard({ memoCard = null, subjectTitle = '' }) {
   )
 }
 
-export default SubjectMemoCard
+const LocalizedSubjectMemoCard = withLocalization(SubjectMemoCard)
+
+export default LocalizedSubjectMemoCard
 
