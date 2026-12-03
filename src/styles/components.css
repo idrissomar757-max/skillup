@@ -1,0 +1,1094 @@
+/* Composants partagés : boutons, cartes, catalogue, fiche ouvrage, tâches de révision */
+
+.btn-snow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.6rem 1.35rem;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform var(--dur-fast) var(--ease-skillup),
+    opacity var(--dur-fast) var(--ease-skillup);
+}
+
+.btn-skillup:hover:not(:disabled),
+.btn-glass:hover:not(:disabled),
+.btn-snow:hover:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.btn-skillup:active:not(:disabled),
+.btn-glass:active:not(:disabled),
+.btn-snow:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Bouton principal : orange avec texte sombre */
+.btn-skillup {
+  background-color: var(--accent-500);
+  color: var(--ink-900);
+  box-shadow: 0 14px 30px -14px rgba(255, 107, 44, 0.78);
+}
+
+.btn-skillup:hover:not(:disabled) {
+  color: var(--ink-900);
+}
+
+.btn-skillup:disabled {
+  background-color: rgba(var(--theme-tint-rgb), 0.07);
+  color: var(--text-subtle);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Bouton secondaire : verre */
+.btn-glass {
+  background:
+    linear-gradient(160deg, rgba(var(--theme-tint-rgb), 0.08), rgba(var(--theme-tint-rgb), 0.03)),
+    rgba(var(--surface-rgb), 0.5);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-highlight);
+  color: var(--text);
+}
+
+.btn-glass:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--glass-border-hover);
+}
+
+/* Bouton blanc « quitter la page » : Explorer les ressources, Retour */
+.btn-snow {
+  background-color: var(--snow);
+  color: var(--ink-900);
+}
+
+.btn-snow:hover:not(:disabled) {
+  color: var(--ink-900);
+}
+
+/* Bouton rond â†— des cartes ressource (section 9.4) */
+.btn-card-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  background-color: var(--snow);
+  color: var(--ink-900);
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: transform var(--dur-fast) var(--ease-skillup),
+    opacity var(--dur-fast) var(--ease-skillup);
+}
+
+.btn-card-arrow:hover {
+  color: var(--ink-900);
+  transform: translate(1px, -1px);
+  opacity: 0.92;
+}
+
+/* Bouton favori : version icône ronde (cartes) et version pilule avec libellé (Détail) */
+.btn-fav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  background-color: rgba(var(--theme-tint-rgb), 0.07);
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-skillup),
+    opacity var(--dur-fast) var(--ease-skillup);
+}
+
+.btn-fav:hover {
+  color: var(--text);
+  transform: scale(1.05);
+}
+
+.btn-fav.is-favorite {
+  background-color: rgba(255, 107, 44, 0.18);
+  border-color: rgba(255, 107, 44, 0.42);
+  color: var(--accent-500);
+}
+
+.btn-fav.btn-fav-labeled {
+  width: auto;
+  height: 44px;
+  padding: 0 1.25rem;
+  border-radius: var(--radius-pill);
+  gap: 0.55rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.btn-fav.btn-fav-labeled.is-favorite {
+  color: var(--accent-ink);
+}
+
+.btn-fav.btn-fav-labeled.is-favorite i {
+  color: var(--accent-500);
+}
+
+/* Bouton corbeille des tâches (cohérent avec la charte orange, jamais de rouge) */
+.btn-trash {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 12px;
+  background-color: rgba(var(--theme-tint-rgb), 0.04);
+  border: 1px solid var(--glass-inner-border);
+  color: var(--text-subtle);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-skillup),
+    opacity var(--dur-fast) var(--ease-skillup);
+}
+
+.btn-trash:hover {
+  color: var(--accent-text);
+  border-color: rgba(255, 154, 94, 0.4);
+  transform: translateY(-1px);
+}
+
+/* Champs de formulaire en verre (section 9.4) */
+.skillup-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 0.45rem;
+}
+
+.skillup-input {
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+  border: 1px solid rgba(var(--theme-tint-rgb), 0.24);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  min-height: 48px;
+  padding: 0.65rem 0.95rem;
+  color-scheme: dark;
+  font-weight: 500;
+}
+
+.skillup-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.skillup-input:focus {
+  background-color: rgba(var(--theme-tint-rgb), 0.06);
+  border-color: var(--accent-500);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 5px rgba(255, 107, 44, 0.45);
+}
+
+.skillup-input:disabled {
+  background-color: rgba(var(--theme-tint-rgb), 0.02);
+  color: var(--text-subtle);
+  opacity: 0.7;
+}
+
+.skillup-input option {
+  background-color: var(--surface-solid);
+  color: var(--text);
+}
+
+select.skillup-input {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+select.skillup-input::picker-icon {
+  display: none;
+}
+
+/* Barre de recherche pilule (Ressources, ecrans_04) */
+.search-pill-form {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-block: 0.4rem;
+  padding-inline: 1.2rem 0.45rem;
+  border-radius: var(--radius-pill);
+  min-height: 56px;
+}
+
+.search-pill-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  font-size: 0.98rem;
+  font-weight: 500;
+  padding: 0.35rem 0;
+}
+
+.search-pill-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.search-pill-input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Masque la croix native Chromium/Safari sur type="search" (remplacée par .search-clear-btn) */
+.search-pill-input::-webkit-search-cancel-button,
+.search-pill-input::-webkit-search-decoration,
+.home-quick-input::-webkit-search-cancel-button,
+.home-quick-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.search-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.06);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-skillup),
+    border-color var(--dur-fast) var(--ease-skillup);
+}
+
+.search-clear-btn:hover {
+  color: var(--text);
+  border-color: var(--glass-border-hover);
+}
+
+.resource-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 154, 94, 0.34);
+  background-color: rgba(255, 107, 44, 0.14);
+  color: var(--accent-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-skillup),
+    color var(--dur-fast) var(--ease-skillup);
+}
+
+.resource-active-chip:hover {
+  background-color: rgba(255, 107, 44, 0.24);
+  color: var(--text);
+}
+
+.search-pill-form:focus-within {
+  border-color: var(--accent-500);
+  box-shadow:
+    0 0 0 2px var(--canvas),
+    0 0 0 6px var(--accent-500),
+    0 24px 60px -24px rgba(0, 0, 0, 0.7);
+}
+
+:root[data-theme='light'] .search-pill-form:focus-within {
+  box-shadow:
+    0 0 0 2px var(--canvas),
+    0 0 0 6px var(--accent-500),
+    0 18px 40px -24px rgba(32, 35, 42, 0.18);
+}
+
+.search-kbd-hint {
+  display: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+  padding: 0.25rem 0.55rem;
+  border-radius: 8px;
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+  border: 1px solid rgba(var(--theme-tint-rgb), 0.08);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .search-kbd-hint {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.domain-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.domain-select-icon {
+  position: absolute;
+  inset-inline-start: 1.1rem;
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.domain-select-chevron {
+  position: absolute;
+  inset-inline-end: 1.15rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.domain-pill-select {
+  width: 100%;
+  min-height: 56px;
+  line-height: 1.4;
+  border-radius: var(--radius-pill);
+  padding-block: 0.95rem;
+  padding-inline: 2.65rem 2.75rem;
+  background:
+    linear-gradient(160deg, rgba(var(--theme-tint-rgb), 0.1) 0%, rgba(var(--theme-tint-rgb), 0.03) 100%),
+    rgba(var(--surface-rgb), 0.58);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+  font-weight: 600;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+.domain-pill-select::picker-icon {
+  display: none;
+}
+
+@media (max-width: 575.98px) {
+  .search-pill-form {
+    flex-wrap: wrap;
+    border-radius: 22px;
+    padding: 0.65rem;
+  }
+
+  .search-pill-btn {
+    width: 100%;
+  }
+}
+
+/* Erreurs de validation sous champ (section 9.2 + ecrans_10, charte orange sans rouge) */
+.skillup-input.is-invalid,
+.form-control.skillup-input.is-invalid {
+  border: 1.5px solid rgba(255, 154, 94, 0.75);
+  box-shadow: 0 0 0 4px rgba(255, 154, 94, 0.14);
+  background-image: none;
+  padding-right: 0.95rem;
+}
+
+.skillup-input.is-invalid:focus,
+.form-control.skillup-input.is-invalid:focus {
+  border-color: var(--accent-500);
+  box-shadow: 0 0 0 2px var(--canvas), 0 0 0 5px rgba(255, 107, 44, 0.45);
+}
+
+/* Champ date avec bouton calendrier explicite (100 % visible sur fond sombre tous navigateurs) */
+.skillup-date-wrap {
+  position: relative;
+}
+
+.form-control.skillup-input.skillup-date-input,
+.form-control.skillup-input.skillup-date-input.is-invalid {
+  padding-right: 3rem;
+}
+
+input[type='date'].skillup-date-input::-webkit-calendar-picker-indicator {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.skillup-date-picker-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-skillup),
+    background-color var(--dur-fast) var(--ease-skillup);
+}
+
+.skillup-date-picker-btn:hover {
+  color: var(--accent-text);
+  background-color: rgba(255, 107, 44, 0.14);
+}
+
+.skillup-field-error {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--error-ink);
+}
+
+/* Badges de catégorie et de statut (section 9.2 & Brand Identity WCAG) */
+.badge-categorie {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.28rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 107, 44, 0.16);
+  border: 1px solid rgba(255, 154, 94, 0.24);
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+a.badge-categorie {
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-skillup),
+    background-color var(--dur-fast) var(--ease-skillup),
+    color var(--dur-fast) var(--ease-skillup),
+    transform var(--dur-fast) var(--ease-skillup);
+}
+
+a.badge-categorie:hover {
+  border-color: rgba(255, 154, 94, 0.55);
+  background-color: rgba(255, 107, 44, 0.24);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.badge-categorie-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge-en-cours {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 181, 71, 0.14);
+  border: 1px solid rgba(255, 201, 112, 0.28);
+  color: var(--amber);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.status-dot-amber {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--amber);
+  flex-shrink: 0;
+}
+
+.badge-terminee {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(143, 230, 201, 0.16);
+  border: 1px solid rgba(143, 230, 201, 0.3);
+  color: var(--mint);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pill-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.28rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(var(--theme-tint-rgb), 0.055);
+  border: 1px solid var(--glass-inner-border);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Carte ressource horizontale : couverture à gauche (section 9.4 & ecrans_04) */
+.resource-card {
+  display: flex;
+  gap: 0.95rem;
+  padding: 0.95rem;
+  height: 100%;
+}
+
+.resource-cover-wrap {
+  position: relative;
+  width: 86px;
+  min-width: 86px;
+  height: 124px;
+  border-radius: 13px;
+  overflow: hidden;
+  background-color: var(--surface-solid);
+  border: 1px solid rgba(var(--theme-tint-rgb), 0.11);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 28px -16px rgba(0, 0, 0, 0.85);
+}
+
+.resource-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background-color: var(--surface-solid);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-skillup);
+}
+
+.resource-cover-img.is-loaded {
+  opacity: 1;
+}
+
+/* Couverture stylisée de remplacement (Brand Identity — nature morte d'étude) */
+.book-cover-fallback {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 85% 10%, rgba(255, 107, 44, 0.52), transparent 62%),
+    linear-gradient(160deg, var(--surface-warm) 0%, var(--surface-solid) 100%);
+  padding-block: 0.65rem 0.55rem;
+  padding-inline: 0.75rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: start;
+}
+
+.book-cover-fallback::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: rgba(var(--theme-tint-rgb), 0.14);
+}
+
+.book-cover-fallback-title {
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-cover-fallback-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.book-cover-fallback-author {
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: rgba(var(--theme-tint-rgb), 0.72);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-cover-fallback-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--accent-500);
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.resource-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.resource-cover-link {
+  text-decoration: none;
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.resource-title {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  padding: 3px;
+  margin: calc(0.45rem - 3px) -3px calc(0.22rem - 3px);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.resource-title-link {
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color var(--dur-fast) var(--ease-skillup);
+}
+
+.resource-title-link:focus-visible {
+  outline: 2px solid var(--accent-500);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.resource-title-link:hover {
+  color: var(--accent-text);
+}
+
+/* Détail d'une ressource : halo derrière la couverture & bloc manquant (ecrans_06 & 07) */
+.detail-cover-stage {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 260px;
+  aspect-ratio: 2 / 3;
+}
+
+.detail-cover-glow {
+  position: absolute;
+  inset: 14px -10px -10px;
+  border-radius: 28px;
+  background: radial-gradient(circle, rgba(255, 107, 44, 0.34), transparent 70%);
+  filter: blur(26px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.detail-cover-img {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 20px;
+  background-color: var(--surface-solid);
+  border: 1px solid rgba(var(--theme-tint-rgb), 0.14);
+  box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-skillup);
+}
+
+.detail-cover-img.is-loaded {
+  opacity: 1;
+}
+
+.detail-cover-missing {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  background: rgba(var(--theme-tint-rgb), 0.04);
+  border: 1px dashed rgba(var(--theme-tint-rgb), 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  padding: 1.5rem;
+}
+
+.detail-description-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.68;
+}
+
+.detail-subject-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  transition: border-color var(--dur-fast) var(--ease-skillup),
+    background-color var(--dur-fast) var(--ease-skillup),
+    color var(--dur-fast) var(--ease-skillup);
+}
+
+.resource-card .detail-subject-pill {
+  min-height: 28px;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.74rem;
+  line-height: 1.2;
+}
+
+.detail-subject-pill:hover {
+  border-color: rgba(255, 154, 94, 0.45);
+  background-color: rgba(255, 107, 44, 0.14);
+  color: var(--accent-ink);
+}
+
+/* Case à cocher des tâches (section 9.4 & ecrans_09/10) */
+.task-check-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.task-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(var(--theme-tint-rgb), 0.42);
+  background-color: rgba(var(--theme-tint-rgb), 0.04);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: transform var(--dur-fast) var(--ease-skillup),
+    opacity var(--dur-fast) var(--ease-skillup);
+}
+
+.task-checkbox:hover {
+  border-color: var(--accent-500);
+}
+
+.task-checkbox:checked {
+  background-color: var(--mint);
+  border-color: var(--mint);
+}
+
+.task-checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--ink-900);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+/* Élément individuel de la liste des tâches (Module 3) */
+.task-row-item {
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 0.95rem 1.1rem;
+  transition: transform var(--dur-base) var(--ease-skillup),
+    opacity var(--dur-base) var(--ease-skillup);
+}
+
+.task-row-title {
+  overflow-wrap: anywhere;
+}
+
+.task-row-desc {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Filtres segmentés des tâches (.g0 pill, ecrans_09 & 10) */
+.filter-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+  border: 1px solid var(--glass-inner-border);
+}
+
+.filter-pill-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.84rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: var(--radius-pill);
+  min-height: 36px;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-skillup),
+    transform var(--dur-fast) var(--ease-skillup);
+}
+
+.filter-pill-btn:hover {
+  color: var(--text);
+}
+
+.filter-pill-btn.is-active {
+  background-color: var(--accent-500);
+  color: var(--ink-900);
+  font-weight: 700;
+}
+
+/* Barre de progression Bootstrap avec dégradé orange (ecrans_09 & section 9.2) */
+.skillup-progress {
+  --bs-progress-height: 10px;
+  --bs-progress-bg: rgba(var(--theme-tint-rgb), 0.08);
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(var(--theme-tint-rgb), 0.08);
+  overflow: hidden;
+}
+
+.skillup-progress-bar {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent-text) 0%, var(--accent-500) 100%);
+  transition: width var(--dur-slow) var(--ease-skillup);
+}
+
+/* Barre segmentée bicolore (Accueil — Répartition des tâches, ecrans_03) */
+.segmented-bar {
+  display: flex;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(var(--theme-tint-rgb), 0.08);
+  overflow: hidden;
+  gap: 2px;
+}
+
+.segmented-bar-encours {
+  height: 100%;
+  background-color: var(--accent-500);
+  transition: width var(--dur-slow) var(--ease-skillup);
+}
+
+.segmented-bar-terminees {
+  height: 100%;
+  background-color: var(--mint);
+  transition: width var(--dur-slow) var(--ease-skillup);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* État vide & badge d'icône 84×84 px (ecrans_05, 07, 12, 13) */
+.empty-state-badge {
+  width: 84px;
+  height: 84px;
+  border-radius: 28px;
+  background-color: rgba(255, 107, 44, 0.14);
+  color: var(--accent-500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.empty-state-badge.is-error {
+  color: var(--error-ink);
+}
+
+/* Spinner orange + points d'animation Assistant (ecrans_12) */
+.spinner-skillup {
+  width: 2.3rem;
+  height: 2.3rem;
+  color: var(--accent-500);
+}
+
+.thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.thinking-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--accent-500);
+  animation: skillup-pulse 1.2s infinite ease-in-out;
+}
+
+.thinking-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.thinking-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes skillup-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Alerte erreur sombre (section 9.2 : --error-ink + bi-exclamation-circle) */
+.skillup-error {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  border-radius: 18px;
+  background-color: rgba(255, 107, 44, 0.09);
+  border: 1px solid rgba(255, 154, 94, 0.35);
+  color: var(--error-ink);
+  font-weight: 600;
+}
+
+/* Bandeau d'avertissement stockage local saturé ou bloqué (orange uniquement, aucun rouge) */
+.storage-warning-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 18px;
+  background-color: rgba(255, 107, 44, 0.11);
+  border: 1px solid rgba(255, 154, 94, 0.4);
+  color: var(--error-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.storage-warning-close,
+.storage-warning-banner button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 154, 94, 0.32);
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+  color: var(--accent-ink);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-skillup),
+    color var(--dur-fast) var(--ease-skillup);
+}
+
+.storage-warning-close:hover,
+.storage-warning-banner button:hover {
+  background-color: rgba(255, 107, 44, 0.2);
+  color: var(--text);
+}
+
+/* Cartes statistiques Accueil (section 9.4 : grands chiffres blancs, orange en accent) */
+.stat-card {
+  padding: 1.35rem 1.45rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.stat-icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: rgba(255, 107, 44, 0.14);
+  color: var(--accent-500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.stat-value {
+  font-size: clamp(2.1rem, 3.2vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+
+.stat-accent-bar {
+  width: 28px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-500);
+}

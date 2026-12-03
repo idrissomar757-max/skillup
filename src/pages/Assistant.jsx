@@ -2,10 +2,7 @@ import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import axios from 'axios'
-import ErrorMessage from '../components/ErrorMessage.jsx'
-import SkillUpLogo from '../components/SkillUpLogo.jsx'
 import AssistantSidebar from '../components/assistant/AssistantSidebar.jsx'
-import AssistantThinkingLoader from '../components/assistant/AssistantThinkingLoader.jsx'
 import StudioPanel from '../components/assistant/StudioPanel.jsx'
 import useLocalStorage from '../hooks/useLocalStorage.js'
 import { useLanguage } from '../i18n/languageCore.js'
@@ -15,166 +12,26 @@ import {
   getAIErrorMessage,
 } from '../services/aiService.js'
 import { ASSISTANT_TAGS, STORAGE_KEYS, STUDIO_FORMATS } from '../utils/constants.js'
-import { formatDate, getUpcomingTasks } from '../utils/helpers.js'
 import {
   sanitizeConversations,
   sanitizeEnabledTools,
   sanitizeProjects,
 } from '../utils/assistantStorage.js'
+import { sanitizeSvgMarkup } from '../utils/mediaExport.js'
 import {
-  downloadSvgAsPng,
-  downloadSvgFile,
-  sanitizeSvgMarkup,
-  svgToDataUrl,
-} from '../utils/mediaExport.js'
+  formatShortToday,
+  buildConversationTitle,
+  createId,
+  buildActiveToolsContext,
+  serializeArtifactToText,
+} from '../utils/assistantHelpers.js'
+import AssistantComposer from '../components/assistant/AssistantComposer.jsx'
+import AssistantThread from '../components/assistant/AssistantThread.jsx'
 
 // Valeur initiale stable (même référence à chaque rendu) pour les listes du localStorage
 const EMPTY_LIST = []
 
 const MAX_ATTACHMENT_BYTES = 50 * 1024 // 50 Ko maximum pour un fichier texte/code
-
-// Formate la date courte du jour (JJ/MM/AAAA) pour l'historique des conversations
-function formatShortToday() {
-  const now = new Date()
-  const day = String(now.getDate()).padStart(2, '0')
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const year = now.getFullYear()
-  return `${day}/${month}/${year}`
-}
-
-// Crée un titre court à partir de la première question posée
-function buildConversationTitle(text) {
-  const cleaned = text.replace(/\s+/g, ' ').trim()
-  if (cleaned.length <= 42) {
-    return cleaned
-  }
-  return `${cleaned.slice(0, 42)}…`
-}
-
-let nextIdSeq = 1
-
-// Génère un identifiant unique stable même après rechargement localStorage
-function createId(prefix) {
-  const seq = nextIdSeq
-  nextIdSeq += 1
-  return `${prefix}-${Date.now()}-${seq}`
-}
-
-// Construit le contexte système issu des Outils IA activés dans la barre latérale
-function buildActiveToolsContext(enabledTools, favoris, taches) {
-  const revisionsBlock = enabledTools.includes('revisions')
-    ? (() => {
-        const enCours = getUpcomingTasks(taches, 8)
-        if (enCours.length === 0) {
-          return ["L'étudiant n'a actuellement aucune tâche de révision en cours."]
-        }
-        const lignes = enCours
-          .map((t) => {
-            const date = formatDate(t.dueDate)
-            return date ? `- ${t.title} (échéance : ${date})` : `- ${t.title}`
-          })
-          .join('\n')
-        return [`Tâches de révision en cours de l'étudiant :\n${lignes}`]
-      })()
-    : []
-
-  const favorisBlock = enabledTools.includes('favoris')
-    ? favoris.length > 0
-      ? [
-          `Ressources favorites de l'étudiant :\n${favoris
-            .slice(0, 8)
-            .map((f) => `- ${f.title} (${f.author}, ${f.category})`)
-            .join('\n')}`,
-        ]
-      : ["L'étudiant n'a actuellement aucun favori enregistré."]
-    : []
-
-  const tuteurBlock = enabledTools.includes('tuteur')
-    ? [
-        "Mode Tuteur actif : guide l'étudiant pas à pas avec des indices et des questions courtes avant de donner la solution complète.",
-      ]
-    : []
-
-  const syntheseBlock = enabledTools.includes('synthese')
-    ? [
-        'Mode Synthèse actif : réponds de façon très concise, directement en points clés essentiels faciles à réviser.',
-      ]
-    : []
-
-  return [...revisionsBlock, ...favorisBlock, ...tuteurBlock, ...syntheseBlock].join('\n\n')
-}
-
-// Convertit n'importe quel artefact du Studio (texte ou structuré) en texte lisible pour export .txt
-function serializeArtifactToText(artifact) {
-  const header = `SkillUp Studio — ${artifact.formatLabel}\nTitre : ${artifact.title}\nDate : ${artifact.createdAt}\n${'─'.repeat(48)}\n\n`
-  if (typeof artifact.content === 'string') {
-    return `${header}${artifact.content}`
-  }
-  const data = artifact.content || {}
-  if (Array.isArray(data.questions)) {
-    const body = data.questions
-      .map(
-        (q, idx) =>
-          `Question ${idx + 1} : ${q.question}\n${(q.options || [])
-            .map((opt, oi) => `  ${String.fromCharCode(65 + oi)}. ${opt}`)
-            .join('\n')}\nRéponse : ${q.options?.[q.correctIndex] || ''}\nExplication : ${q.explanation || ''}`,
-      )
-      .join('\n\n')
-    return `${header}${body}`
-  }
-  if (Array.isArray(data.cards)) {
-    const body = data.cards
-      .map((c, idx) => `Carte ${idx + 1}\nRecto : ${c.front}\nVerso : ${c.back}`)
-      .join('\n\n')
-    return `${header}${body}`
-  }
-  if (Array.isArray(data.slides)) {
-    const body = data.slides
-      .map(
-        (s, idx) =>
-          `Slide ${idx + 1} — ${s.title}\n${(s.bullets || []).map((b) => `- ${b}`).join('\n')}${
-            s.note ? `\nNote : ${s.note}` : ''
-          }`,
-      )
-      .join('\n\n')
-    return `${header}${body}`
-  }
-  if (Array.isArray(data.branches)) {
-    const body = [
-      `Centre : ${data.center || artifact.title}`,
-      ...data.branches.map(
-        (b) => `\n[ ${b.title} ]\n${(b.items || []).map((sub) => `  - ${sub}`).join('\n')}`,
-      ),
-    ].join('\n')
-    return `${header}${body}`
-  }
-  if (Array.isArray(data.steps) || Array.isArray(data.highlights)) {
-    const highlights = (data.highlights || [])
-      .map((h) => `- ${h.value} : ${h.label}`)
-      .join('\n')
-    const steps = (data.steps || [])
-      .map((s, idx) => `${idx + 1}. ${s.title} — ${s.detail}`)
-      .join('\n')
-    return `${header}${data.subtitle || ''}\n\nPoints clés :\n${highlights}\n\nÉtapes :\n${steps}\n\nÀ retenir : ${data.takeaway || ''}`
-  }
-  if (Array.isArray(data.segments)) {
-    const body = data.segments.map((s) => `${s.speaker} : ${s.text}`).join('\n\n')
-    return `${header}${body}`
-  }
-  if (Array.isArray(data.scenes)) {
-    const body = data.scenes
-      .map(
-        (s, idx) =>
-          `Scène ${idx + 1} — ${s.title}\nPoint clé : ${s.keyPoint}\nNarration : ${s.narration}`,
-      )
-      .join('\n\n')
-    return `${header}${body}`
-  }
-  if (typeof data.svg === 'string') {
-    return `${header}${data.caption || 'Visuel pédagogique généré par SkillUp Studio.'}`
-  }
-  return `${header}${JSON.stringify(data, null, 2)}`
-}
 
 // Page Assistant IA : barre latérale autonome + espace conversationnel + Studio pédagogique
 function Assistant({ favoris = [], taches = [] }) {
@@ -1052,349 +909,45 @@ function Assistant({ favoris = [], taches = [] }) {
         </div>
 
         {/* Fil de conversation défilant avec auto-scroll et scrollbar invisible */}
-        <section
-          ref={threadRef}
-          className={`assistant-thread ${showWelcomeStage ? 'is-welcome' : ''}`}
-          aria-label="Conversation avec l'assistant"
-        >
-          {showWelcomeStage ? (
-            <div className="assistant-welcome">
-              {/* Logo officiel SkillUp lumineux au centre de l'écran d'accueil */}
-              <div className="assistant-ember-emblem" aria-hidden="true">
-                <div className="assistant-ember-aura"></div>
-                <SkillUpLogo size={72} className="position-relative" />
-              </div>
-
-              <h1 className="assistant-welcome-title">Assistant pédagogique</h1>
-              <p className="assistant-welcome-subtitle">
-                Comment puis-je t&apos;aider dans tes cours aujourd&apos;hui ?
-              </p>
-            </div>
-          ) : (
-            <div className="d-flex flex-column gap-3">
-              {activeMessages.map((msg) => {
-                if (msg.role === 'user') {
-                  return (
-                    <div key={msg.id} className="chat-row is-user">
-                      <div className="chat-bubble-user">
-                        <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                          <span className="chat-bubble-meta">Vous</span>
-                          {msg.tag && <span className="chat-tag-badge">{msg.tag}</span>}
-                        </div>
-                        {msg.attachmentName && (
-                          <div className="chat-attachment-tag mb-2">
-                            <i className="bi bi-paperclip" aria-hidden="true"></i>
-                          <span className="text-truncate" translate="no">{msg.attachmentName}</span>
-                          </div>
-                        )}
-                        <div className="chat-bubble-text" translate="no" dir="auto">{msg.text}</div>
-                      </div>
-                    </div>
-                  )
-                }
-
-                if (msg.role === 'error') {
-                  return (
-                    <div key={msg.id} className="chat-row is-assistant">
-                      <div className="chat-bubble-error">
-                        <ErrorMessage message={msg.text} />
-                      </div>
-                    </div>
-                  )
-                }
-
-                const isCopied = copiedMessageId === msg.id
-
-                return (
-                  <div key={msg.id} className="chat-row is-assistant">
-                    <article className="glass ai-answer chat-bubble-assistant">
-                      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <div className="d-flex align-items-center gap-2">
-                          <SkillUpLogo size={34} />
-                          <span className="fw-bold">Assistant SkillUp</span>
-                        </div>
-                        <span className="text-subtle-skillup">
-                          Générée par l&apos;IA · vérifie les points importants
-                        </span>
-                      </div>
-
-                      {msg.imageSvg && (
-                        <div className="chat-image-frame mb-3">
-                          <img
-                            src={svgToDataUrl(msg.imageSvg)}
-                            alt={msg.imageTitle || 'Visuel pédagogique SkillUp'}
-                            translate="no"
-                            className="studio-image-preview"
-                          />
-                        </div>
-                      )}
-
-                      <div translate="no" dir="auto">{msg.text}</div>
-
-                      {(msg.imageSvg || msg.mediaKind === 'video') && (
-                        <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
-                          {msg.imageSvg && (
-                            <>
-                              <button
-                                type="button"
-                                className="btn-skillup btn-sm"
-                                onClick={() => {
-                                  downloadSvgAsPng(msg.imageSvg, msg.imageTitle || 'visuel').catch(
-                                    () => {
-                                      setComposerNotice(
-                                        "Impossible d'exporter le PNG. Essaie l'export .svg.",
-                                      )
-                                    },
-                                  )
-                                }}
-                              >
-                                <i className="bi bi-download me-1" aria-hidden="true"></i>
-                                PNG
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-glass btn-sm"
-                                onClick={() =>
-                                  downloadSvgFile(msg.imageSvg, msg.imageTitle || 'visuel')
-                                }
-                              >
-                                <i className="bi bi-filetype-svg me-1" aria-hidden="true"></i>
-                                SVG
-                              </button>
-                            </>
-                          )}
-                          {msg.artifactId && (
-                            <button
-                              type="button"
-                              className="btn-glass btn-sm"
-                              onClick={() => {
-                                setIsStudioOpen(true)
-                                setActiveArtifactId(msg.artifactId)
-                              }}
-                            >
-                              <i
-                                className={`bi ${
-                                  msg.mediaKind === 'video' ? 'bi-play-btn' : 'bi-grid-1x2'
-                                } me-1 text-accent`}
-                                aria-hidden="true"
-                              ></i>
-                              {msg.mediaKind === 'video'
-                                ? 'Ouvrir la vidéo dans le Studio'
-                                : 'Ouvrir dans le Studio'}
-                            </button>
-                          )}
-                        </div>
-                      )}
-
-                      <div className="chat-answer-actions">
-                        <button
-                          type="button"
-                          className={`chat-copy-btn ${isCopied ? 'is-copied' : ''}`}
-                          onClick={() => handleCopyAnswer(msg)}
-                          aria-label={
-                            isCopied
-                              ? 'Réponse copiée dans le presse-papiers'
-                              : 'Copier la réponse'
-                          }
-                          title={isCopied ? 'Copié' : 'Copier'}
-                        >
-                          <i
-                            className={`bi ${isCopied ? 'bi-check2' : 'bi-copy'}`}
-                            aria-hidden="true"
-                          ></i>
-                        </button>
-                      </div>
-                    </article>
-                  </div>
-                )
-              })}
-
-              {/* Animation vectorielle sans fond (logo SkillUp animé + texte shimmer + barre lumineuse) */}
-              {isLoading && (
-                <div className="chat-row is-assistant">
-                  <AssistantThinkingLoader label={loadingLabel} />
-                </div>
-              )}
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </section>
+        <AssistantThread
+          activeMessages={activeMessages}
+          copiedMessageId={copiedMessageId}
+          handleCopyAnswer={handleCopyAnswer}
+          isLoading={isLoading}
+          loadingLabel={loadingLabel}
+          messagesEndRef={messagesEndRef}
+          setActiveArtifactId={setActiveArtifactId}
+          setComposerNotice={setComposerNotice}
+          setIsStudioOpen={setIsStudioOpen}
+          showWelcomeStage={showWelcomeStage}
+          threadRef={threadRef}
+        />
 
         {/* Boîte de message unifiée .glass : saisie, tags "/", fichier texte, dictée vocale et envoi */}
-        <div className="assistant-composer-wrap">
-          {/* Petite liste contextuelle des tags ouverte automatiquement quand l'utilisateur tape "/" */}
-          {showTagMenu && (
-            <div
-              className="glass assistant-tag-menu"
-              role="listbox"
-              aria-label="Commandes disponibles"
-            >
-              <div className="assistant-tag-menu-header">
-                <span className="eyebrow">Tags /</span>
-                <span className="text-subtle-skillup">↑↓ · Entrée · Échap</span>
-              </div>
-              <div className="assistant-tag-menu-list">
-                {filteredTags.map((command, idx) => {
-                  const isHighlighted = idx === safeTagIndex
-                  return (
-                    <button
-                      key={command.tag}
-                      type="button"
-                      role="option"
-                      aria-selected={isHighlighted}
-                      className={`assistant-tag-option ${isHighlighted ? 'is-highlighted' : ''}`}
-                      onMouseDown={(e) => {
-                        e.preventDefault()
-                        handleSelectTag(command)
-                      }}
-                      onMouseEnter={() => setHighlightedTagIndex(idx)}
-                    >
-                      <span className="assistant-tag-option-icon" aria-hidden="true">
-                        <i className={`bi ${command.icon}`}></i>
-                      </span>
-                      <span className="min-w-0 flex-grow-1 text-start">
-                        <span className="d-block fw-bold small text-accent">{command.tag}</span>
-                        <span className="d-block text-muted-skillup small text-truncate">
-                          {command.description}
-                        </span>
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="glass assistant-composer">
-            {/* Pilules actives : tag "/" sélectionné et/ou pièce jointe */}
-            {(activeTag || attachment) && (
-              <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-                {activeTag && (
-                  <span className="assistant-tag-pill">
-                    <i className={`bi ${activeTag.icon}`} aria-hidden="true"></i>
-                    <span>{activeTag.tag}</span>
-                    <button
-                      type="button"
-                      className="assistant-attachment-remove"
-                      onClick={() => setActiveTag(null)}
-                      aria-label={`Retirer le tag ${activeTag.tag}`}
-                    >
-                      <i className="bi bi-x" aria-hidden="true"></i>
-                    </button>
-                  </span>
-                )}
-
-                {attachment && (
-                  <span className="glass-inner assistant-attachment-pill">
-                    <i className="bi bi-file-earmark-text text-accent" aria-hidden="true"></i>
-                    <span className="text-truncate" style={{ maxWidth: '220px' }}>
-                      {attachment.name}
-                    </span>
-                    <span className="text-subtle-skillup tabular-nums">({attachment.sizeKb} Ko)</span>
-                    <button
-                      type="button"
-                      className="assistant-attachment-remove"
-                      onClick={() => setAttachment(null)}
-                      aria-label="Retirer le fichier joint"
-                    >
-                      <i className="bi bi-x" aria-hidden="true"></i>
-                    </button>
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Message d'information éventuel (fichier invalide ou micro indisponible) */}
-            {composerNotice && (
-              <div className="skillup-field-error mb-2 mt-0" role="alert">
-                <i className="bi bi-exclamation-circle" aria-hidden="true"></i>
-                <span>{composerNotice}</span>
-              </div>
-            )}
-
-            <label htmlFor="ai-question" className="visually-hidden">
-              Ta question
-            </label>
-
-            <div className="assistant-input-row">
-              <SkillUpLogo size={22} className="mt-1" />
-              <textarea
-                ref={textareaRef}
-                id="ai-question"
-                className="assistant-textarea"
-                rows="2"
-                placeholder="Pose ta question ou tape / pour choisir un tag…"
-                value={question}
-                onChange={(e) => handleQuestionChange(e.target.value)}
-                onKeyDown={handleKeyDown}
-              ></textarea>
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="visually-hidden"
-              accept=".txt,.md,.js,.jsx,.ts,.tsx,.html,.css,.json,.py,.sql,.java,.c,.cpp,.csv,.xml"
-              onChange={handleFileChange}
-              aria-label="Importer un fichier texte ou code"
-            />
-
-            <div className="assistant-composer-bar">
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <button
-                  type="button"
-                  className="composer-tool-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label="Joindre un fichier texte ou code"
-                  title="Joindre un fichier texte ou code (max 50 Ko)"
-                >
-                  <i className="bi bi-paperclip" aria-hidden="true"></i>
-                  <span className="d-none d-sm-inline">Fichier</span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`composer-tool-btn ${isListening ? 'is-listening' : ''}`}
-                  onClick={handleToggleVoice}
-                  aria-label={
-                    isListening ? 'Arrêter la dictée vocale' : 'Démarrer la dictée vocale'
-                  }
-                  aria-pressed={isListening}
-                  title="Dictée vocale (français)"
-                >
-                  <i
-                    className={`bi ${isListening ? 'bi-mic-fill' : 'bi-mic'}`}
-                    aria-hidden="true"
-                  ></i>
-                  <span className="d-none d-sm-inline">
-                    {isListening ? 'Écoute…' : 'Vocal'}
-                  </span>
-                </button>
-              </div>
-
-              {isLoading ? (
-                <button
-                  type="button"
-                  className="assistant-stop-btn"
-                  onClick={handleStopGeneration}
-                  aria-label="Arrêter la génération en cours"
-                >
-                  <i className="bi bi-stop-fill" aria-hidden="true"></i>
-                  <span>Arrêter</span>
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  className="btn-skillup assistant-send-btn"
-                  disabled={isButtonDisabled}
-                >
-                  <span>Poser la question</span>
-                  <i className="bi bi-arrow-up" aria-hidden="true"></i>
-                </button>
-              )}
-            </div>
-          </form>
-        </div>
+        <AssistantComposer
+          activeTag={activeTag}
+          attachment={attachment}
+          composerNotice={composerNotice}
+          fileInputRef={fileInputRef}
+          filteredTags={filteredTags}
+          handleFileChange={handleFileChange}
+          handleKeyDown={handleKeyDown}
+          handleQuestionChange={handleQuestionChange}
+          handleSelectTag={handleSelectTag}
+          handleStopGeneration={handleStopGeneration}
+          handleSubmit={handleSubmit}
+          handleToggleVoice={handleToggleVoice}
+          isButtonDisabled={isButtonDisabled}
+          isListening={isListening}
+          isLoading={isLoading}
+          question={question}
+          safeTagIndex={safeTagIndex}
+          setActiveTag={setActiveTag}
+          setAttachment={setAttachment}
+          setHighlightedTagIndex={setHighlightedTagIndex}
+          showTagMenu={showTagMenu}
+          textareaRef={textareaRef}
+        />
       </div>
 
       {/* Panneau Studio pédagogique (façon NotebookLM, docké à droite sur >= 1200 px, tiroir sinon) */}

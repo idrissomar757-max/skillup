@@ -1,0 +1,1129 @@
+/* Studio pédagogique de l’Assistant : panneau et visionneuses (quiz, slides, carte mentale…) */
+
+/* Panneau Studio pédagogique (façon NotebookLM, verre sombre orange SkillUp) */
+.studio-panel {
+  display: none;
+  flex-direction: column;
+  width: 375px;
+  flex-shrink: 0;
+  min-height: 0;
+  padding: 1.1rem;
+  overflow: hidden;
+}
+
+.studio-panel.is-open {
+  display: flex;
+}
+
+.studio-panel.is-expanded {
+  width: min(440px, 38vw);
+}
+
+@media (min-width: 1400px) {
+  .studio-panel.is-expanded {
+    width: 540px;
+  }
+}
+
+.studio-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--glass-inner-border);
+  flex-shrink: 0;
+}
+
+.studio-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 0.9rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.studio-panel-body::-webkit-scrollbar {
+  display: none;
+}
+
+.studio-topic-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.04);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.studio-topic-input::placeholder {
+  color: var(--text-subtle);
+}
+
+.studio-formats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.studio-format-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border-radius: 14px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.035);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-skillup),
+    opacity var(--dur-fast) var(--ease-skillup);
+}
+
+.studio-format-desc {
+  font-size: 0.72rem;
+  line-height: 1.28;
+  color: var(--text-subtle);
+  margin-top: 0.1rem;
+}
+
+.studio-format-btn:hover:not(:disabled) {
+  border-color: rgba(255, 154, 94, 0.42);
+  background-color: rgba(255, 107, 44, 0.12);
+  transform: translateY(-1px);
+}
+
+.studio-format-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.studio-format-btn.is-generating {
+  border-color: var(--accent-500);
+  background-color: rgba(255, 107, 44, 0.18);
+}
+
+.studio-format-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background-color: rgba(255, 107, 44, 0.15);
+  color: var(--accent-500);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+.studio-artifacts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.studio-artifact-row {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 14px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.03);
+}
+
+.studio-artifact-row:hover {
+  border-color: var(--glass-border-hover);
+}
+
+.studio-artifact-open {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.studio-artifact-open > span:last-child {
+  overflow: hidden;
+}
+
+.studio-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.04);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-back-btn:hover {
+  color: var(--text);
+  border-color: var(--glass-border-hover);
+}
+
+.studio-viewer-card {
+  padding: 1rem;
+  border-radius: 18px;
+}
+
+.studio-viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.studio-text-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.68;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+/* Progression et badges partagés des visionneuses Studio */
+.studio-score-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.studio-score-pill.is-complete {
+  background-color: rgba(143, 230, 201, 0.14);
+  border-color: rgba(143, 230, 201, 0.34);
+  color: var(--mint);
+}
+
+.studio-progress-track {
+  height: 6px;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background-color: rgba(var(--theme-tint-rgb), 0.08);
+  overflow: hidden;
+}
+
+.studio-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent-500) 0%, var(--accent-text) 100%);
+  transition: width var(--dur-base) var(--ease-skillup);
+}
+
+.studio-feedback-ok {
+  color: var(--mint);
+}
+
+.studio-feedback-ko {
+  color: var(--error-ink);
+}
+
+/* Visionneuse Quiz interactif */
+.studio-quiz-question {
+  padding: 0.85rem;
+  border-radius: 14px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.025);
+}
+
+.studio-quiz-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.035);
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-skillup),
+    border-color var(--dur-fast) var(--ease-skillup);
+}
+
+.studio-quiz-option:hover:not(:disabled) {
+  background-color: rgba(255, 107, 44, 0.1);
+  border-color: rgba(255, 154, 94, 0.34);
+}
+
+.studio-quiz-option:disabled {
+  cursor: default;
+}
+
+.studio-quiz-option.is-correct {
+  background-color: rgba(143, 230, 201, 0.14);
+  border-color: rgba(143, 230, 201, 0.44);
+}
+
+.studio-quiz-option.is-wrong {
+  background-color: rgba(255, 107, 44, 0.18);
+  border-color: rgba(255, 154, 94, 0.58);
+  color: var(--accent-ink);
+}
+
+.studio-quiz-option.is-dimmed {
+  opacity: 0.55;
+}
+
+.studio-quiz-letter {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background-color: rgba(var(--theme-tint-rgb), 0.07);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.studio-quiz-option.is-correct .studio-quiz-letter {
+  background-color: rgba(143, 230, 201, 0.22);
+  color: var(--mint);
+}
+
+.studio-quiz-option.is-wrong .studio-quiz-letter {
+  background-color: rgba(255, 107, 44, 0.24);
+  color: var(--error-ink);
+}
+
+.studio-quiz-explanation {
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border-left: 2px solid var(--accent-500);
+  background-color: rgba(255, 107, 44, 0.08);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.studio-quiz-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(143, 230, 201, 0.32);
+  background-color: rgba(143, 230, 201, 0.08);
+}
+
+/* Visionneuse Flashcards retournables */
+.studio-flashcard-stage {
+  perspective: 1100px;
+}
+
+.studio-flashcard {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 215px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--ease-skillup);
+  cursor: pointer;
+}
+
+.studio-flashcard.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.studio-flashcard-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 1.15rem 1rem;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(160deg, rgba(var(--theme-tint-rgb), 0.08) 0%, rgba(var(--theme-tint-rgb), 0.025) 100%);
+  color: var(--text);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.studio-flashcard.is-known .studio-flashcard-face {
+  border-color: rgba(143, 230, 201, 0.38);
+}
+
+.studio-flashcard-back {
+  transform: rotateY(180deg);
+  border-color: rgba(255, 154, 94, 0.36);
+  background: linear-gradient(160deg, rgba(255, 107, 44, 0.16) 0%, rgba(var(--theme-tint-rgb), 0.03) 100%);
+}
+
+.studio-flashcard-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-subtle);
+}
+
+.studio-flashcard-tag.is-back {
+  color: var(--accent-ink);
+}
+
+.studio-flashcard-text {
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-y: auto;
+  max-height: 120px;
+}
+
+.studio-flashcard-hint {
+  font-size: 0.74rem;
+  color: var(--text-subtle);
+}
+
+.studio-known-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.04);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-known-btn.is-known {
+  background-color: rgba(143, 230, 201, 0.14);
+  border-color: rgba(143, 230, 201, 0.42);
+  color: var(--mint);
+}
+
+/* Visionneuse Slide Deck */
+.studio-slide-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 230px;
+  padding: 1.2rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 154, 94, 0.28);
+  background:
+    linear-gradient(155deg, rgba(255, 107, 44, 0.14) 0%, rgba(var(--theme-tint-rgb), 0.03) 55%),
+    rgba(10, 11, 14, 0.85);
+}
+
+.studio-slide-glow {
+  position: absolute;
+  top: -36px;
+  right: -36px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 107, 44, 0.34) 0%, rgba(255, 107, 44, 0) 70%);
+  pointer-events: none;
+}
+
+.studio-slide-brand {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+
+.studio-slide-bullets {
+  list-style: none;
+  padding-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.studio-slide-bullets li {
+  position: relative;
+  padding-left: 1rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.studio-slide-bullets li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent-500);
+}
+
+.studio-slide-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.studio-slide-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: rgba(var(--theme-tint-rgb), 0.2);
+  cursor: pointer;
+  transition: width var(--dur-fast) var(--ease-skillup),
+    background-color var(--dur-fast) var(--ease-skillup);
+}
+
+.studio-slide-dot.is-active {
+  width: 22px;
+  background-color: var(--accent-500);
+}
+
+/* Visionneuse Mind Map */
+.studio-mindmap-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.studio-mindmap-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: 100%;
+  padding: 0.65rem 1.05rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 154, 94, 0.45);
+  background: linear-gradient(
+    140deg,
+    rgba(255, 107, 44, 0.26) 0%,
+    rgba(255, 107, 44, 0.1) 100%
+  );
+  color: var(--text);
+  font-size: 0.94rem;
+  text-align: center;
+}
+
+.studio-mindmap-root-icon {
+  color: var(--accent-ink);
+  flex-shrink: 0;
+}
+
+.studio-mindmap-trunk {
+  width: 2px;
+  height: 20px;
+  background: linear-gradient(180deg, rgba(255, 154, 94, 0.7) 0%, rgba(var(--theme-tint-rgb), 0.18) 100%);
+}
+
+.studio-mindmap-branches {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  position: relative;
+}
+
+.studio-mindmap-branch {
+  border-radius: 14px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.03);
+  overflow: hidden;
+  border-left: 3px solid var(--accent-500);
+}
+
+.studio-mindmap-branch.tone-mint {
+  border-left-color: var(--mint);
+}
+
+.studio-mindmap-branch.tone-amber {
+  border-left-color: var(--amber);
+}
+
+.studio-mindmap-branch.tone-peach {
+  border-left-color: var(--accent-text);
+}
+
+.studio-mindmap-branch-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.studio-mindmap-branch-head:hover {
+  background-color: rgba(var(--theme-tint-rgb), 0.04);
+}
+
+.studio-mindmap-index {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 8px;
+  background-color: rgba(var(--theme-tint-rgb), 0.07);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.studio-mindmap-leaves {
+  list-style: none;
+  padding: 0 0.85rem 0.75rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.studio-mindmap-leaf {
+  position: relative;
+  padding: 0.38rem 0.6rem 0.38rem 0.75rem;
+  border-radius: 10px;
+  background-color: rgba(var(--theme-tint-rgb), 0.035);
+  border: 1px solid rgba(var(--theme-tint-rgb), 0.06);
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.studio-mindmap-leaf::before {
+  content: '';
+  position: absolute;
+  left: -0.65rem;
+  top: 50%;
+  width: 0.55rem;
+  height: 1px;
+  background-color: rgba(var(--theme-tint-rgb), 0.22);
+}
+
+/* Visionneuse Infographie SkillUp */
+.studio-infog-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 154, 94, 0.34);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 107, 44, 0.2) 0%,
+    rgba(var(--theme-tint-rgb), 0.03) 65%
+  );
+}
+
+.studio-infog-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.studio-infog-kpi {
+  padding: 0.75rem;
+  border-radius: 14px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.035);
+}
+
+.studio-infog-kpi-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--accent-ink);
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.studio-infog-kpi.is-mint .studio-infog-kpi-val {
+  color: var(--mint);
+}
+
+.studio-infog-kpi-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.38;
+}
+
+.studio-infog-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.studio-infog-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.03);
+}
+
+.studio-infog-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background-color: rgba(255, 107, 44, 0.16);
+  border: 1px solid rgba(255, 154, 94, 0.32);
+  color: var(--accent-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.studio-infog-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.studio-infog-col {
+  padding: 0.75rem;
+  border-radius: 14px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.03);
+}
+
+.studio-infog-col.is-left {
+  border-top: 2px solid var(--mint);
+}
+
+.studio-infog-col.is-right {
+  border-top: 2px solid var(--accent-500);
+}
+
+.studio-infog-list {
+  padding-left: 1rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.studio-infog-takeaway {
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 154, 94, 0.36);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 107, 44, 0.16) 0%,
+    rgba(255, 107, 44, 0.05) 100%
+  );
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Visionneuse Audio Overview */
+.studio-audio-player {
+  padding: 0.95rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 154, 94, 0.3);
+  background: linear-gradient(
+    150deg,
+    rgba(255, 107, 44, 0.14) 0%,
+    rgba(var(--theme-tint-rgb), 0.03) 65%
+  );
+}
+
+.studio-audio-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+  padding: 0 0.25rem;
+  flex-shrink: 0;
+}
+
+.studio-audio-bar {
+  width: 3px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-500);
+  opacity: 0.65;
+}
+
+.studio-audio-bar:nth-child(2) {
+  height: 11px;
+}
+
+.studio-audio-bar:nth-child(3) {
+  height: 16px;
+}
+
+.studio-audio-bar:nth-child(4) {
+  height: 10px;
+}
+
+.studio-audio-wave.is-playing .studio-audio-bar {
+  opacity: 1;
+  animation: studioWavePulse 0.85s ease-in-out infinite alternate;
+}
+
+.studio-audio-wave.is-playing .studio-audio-bar:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.studio-audio-wave.is-playing .studio-audio-bar:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+.studio-audio-wave.is-playing .studio-audio-bar:nth-child(4) {
+  animation-delay: 0.42s;
+}
+
+.studio-audio-wave.is-playing .studio-audio-bar:nth-child(5) {
+  animation-delay: 0.56s;
+}
+
+@keyframes studioWavePulse {
+  from {
+    height: 5px;
+  }
+  to {
+    height: 20px;
+  }
+}
+
+.studio-speed-btn {
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.04);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.studio-speed-btn.is-active {
+  background-color: rgba(255, 107, 44, 0.2);
+  border-color: rgba(255, 154, 94, 0.44);
+  color: var(--accent-ink);
+}
+
+.studio-audio-segment {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.025);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-skillup),
+    border-color var(--dur-fast) var(--ease-skillup);
+}
+
+.studio-audio-segment:hover {
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+}
+
+.studio-audio-segment.is-active {
+  background-color: rgba(255, 107, 44, 0.14);
+  border-color: rgba(255, 154, 94, 0.45);
+}
+
+.studio-speaker-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-ink);
+}
+
+.studio-speaker-tag.is-mint {
+  color: var(--mint);
+}
+
+/* Visionneuse Video Overview */
+.studio-video-stage {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  min-height: 245px;
+  padding: 1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 154, 94, 0.34);
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 107, 44, 0.24), transparent 55%),
+    linear-gradient(160deg, rgba(var(--surface-rgb), 0.96) 0%, rgba(var(--canvas-rgb), 0.98) 100%);
+}
+
+.studio-video-ambient {
+  position: absolute;
+  inset: auto -30px -40px auto;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(143, 230, 201, 0.14) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.studio-video-topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.studio-video-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 107, 44, 0.2);
+  border: 1px solid rgba(255, 154, 94, 0.38);
+  color: var(--accent-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.studio-video-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+}
+
+.studio-video-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--text-subtle);
+}
+
+.studio-video-status.is-live {
+  color: var(--mint);
+}
+
+.studio-video-status.is-live .studio-video-dot {
+  background-color: var(--mint);
+}
+
+.studio-video-content {
+  position: relative;
+  animation: studioSceneIn 0.35s var(--ease-skillup);
+}
+
+@keyframes studioSceneIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.studio-video-keypoint {
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  border-left: 3px solid var(--accent-500);
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.studio-video-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(var(--theme-tint-rgb), 0.12);
+  background-color: rgba(var(--theme-tint-rgb), 0.05);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.studio-video-subtitles {
+  position: relative;
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  background-color: rgba(var(--canvas-rgb), 0.72);
+  border: 1px solid rgba(var(--theme-tint-rgb), 0.09);
+  font-size: 0.78rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.studio-video-chapter {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background-color: rgba(var(--theme-tint-rgb), 0.025);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.studio-video-chapter:hover {
+  background-color: rgba(var(--theme-tint-rgb), 0.055);
+  color: var(--text);
+}
+
+.studio-video-chapter.is-active {
+  background-color: rgba(255, 107, 44, 0.14);
+  border-color: rgba(255, 154, 94, 0.36);
+  color: var(--text);
+}
+
+.studio-video-export-row {
+  border-top: 1px solid var(--glass-inner-border);
+}
+
+/* Visionneuse Image / Visuel pédagogique (Studio & bulles de chat) */
+.studio-image-frame,
+.chat-image-frame {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 154, 94, 0.28);
+  background-color: var(--canvas);
+}
+
+.studio-image-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 1199.98px) {
+  .studio-panel {
+    display: flex;
+    position: fixed;
+    top: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    width: min(440px, calc(100vw - 1.5rem));
+    z-index: 1050;
+    background:
+      linear-gradient(160deg, rgba(var(--theme-tint-rgb), 0.1) 0%, rgba(var(--theme-tint-rgb), 0.03) 100%),
+      rgba(var(--surface-rgb), 0.97);
+    transform: translateX(calc(100% + 1.5rem));
+    opacity: 0;
+    pointer-events: none;
+    transition: transform var(--dur-base) var(--ease-skillup),
+      opacity var(--dur-base) var(--ease-skillup);
+  }
+
+  .studio-panel.is-open {
+    transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .studio-panel.is-expanded {
+    width: min(440px, calc(100vw - 1.5rem));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .studio-panel {
+    bottom: 5.5rem;
+  }
+
+  .studio-formats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Accueil : pilule prochaine échéance, barre rapide, rangées, anneau SVG et grille des favoris (ecrans_03) */
+.next-deadline-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 18px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  transition: transform var(--dur-fast) var(--ease-skillup),
+    border-color var(--dur-fast) var(--ease-skillup);
+}
+
+.next-deadline-pill:hover {
+  color: var(--text);
+  border-color: var(--glass-border-hover);
+  transform: translateY(-1px);
+}
+
+.next-deadline-pill.is-overdue {
+  background-color: rgba(255, 107, 44, 0.12);
+  border-color: rgba(255, 154, 94, 0.45);
+}
+
+.next-deadline-pill.is-imminent {
+  background-color: rgba(255, 201, 112, 0.08);
+  border-color: rgba(255, 201, 112, 0.34);
+}
+
+.status-dot-amber.is-pulsing {
+  box-shadow: 0 0 0 3px rgba(255, 201, 112, 0.22);
+  animation: skillup-pulse 1.8s infinite ease-in-out;
+}
+
+.next-deadline-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background-color: rgba(255, 107, 44, 0.15);
+  color: var(--accent-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

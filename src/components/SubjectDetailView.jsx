@@ -7,315 +7,33 @@ import SubjectFlowDiagram from './SubjectFlowDiagram.jsx'
 import SubjectConceptDiagram from './SubjectConceptDiagram.jsx'
 import SubjectMiniQuiz from './SubjectMiniQuiz.jsx'
 import SubjectMemoCard from './SubjectMemoCard.jsx'
-import ResourceCard from './ResourceCard.jsx'
-import Spinner from './Spinner.jsx'
-import ErrorMessage from './ErrorMessage.jsx'
-import EmptyState from './EmptyState.jsx'
 import useLocalStorage from '../hooks/useLocalStorage.js'
-import { getOpenLibraryErrorMessage, getSubjectResources } from '../services/openLibraryService.js'
+import {
+  getOpenLibraryErrorMessage,
+  getSubjectResources,
+} from '../services/openLibraryService.js'
 import { STORAGE_KEYS } from '../utils/constants.js'
 import {
   normalizeResource,
   normalizeWorkId,
   sanitizeSubjectProgress,
 } from '../utils/helpers.js'
-import {
-  buildSubjectIllustrationSvg,
-  resolveSubjectProfile,
-} from '../utils/subjectBuilder.js'
+import { buildSubjectIllustrationSvg } from '../utils/subjectBuilder.js'
 import {
   downloadSvgAsPng,
-  downloadSvgFile,
   sanitizeSvgMarkup,
   svgToDataUrl,
 } from '../utils/mediaExport.js'
 import { useLanguage } from '../i18n/languageCore.js'
-
-const EMPTY_SUBJECT_PROGRESS = {}
-
-const FORBIDDEN_PROGRESS_SLUGS = new Set(['__proto__', 'constructor', 'prototype'])
-
-const OBJECT_PROTO_SLUGS = new Set([
-  'constructor',
-  'prototype',
-  'tostring',
-  'valueof',
-  'hasownproperty',
-  'isprototypeof',
-  'propertyisenumerable',
-  'tolocalestring',
-  '__proto__',
-])
-
-// Empreinte hexadécimale déterministe (8 caractères [0-9a-f]) pour borner les slugs > 80 caractères
-function hashSlugSuffix(input) {
-  let hash = 2166136261
-  const text = String(input || '')
-  for (let idx = 0; idx < text.length; idx += 1) {
-    hash ^= text.charCodeAt(idx)
-    hash = Math.imul(hash, 16777619)
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0')
-}
-
-// Garantit un slug non-interdit, déterministe et <= 80 caractères (aligné sur sanitizeSubjectProgress)
-function clampSafeSlug(rawSlug) {
-  const cleaned = typeof rawSlug === 'string' ? rawSlug.trim() : ''
-  if (!cleaned) {
-    return 'sujet-informatique'
-  }
-  if (FORBIDDEN_PROGRESS_SLUGS.has(cleaned) || Object.hasOwn(Object.prototype, cleaned)) {
-    const remapped = `${cleaned}-concept`
-    if (remapped.length <= 80 && !FORBIDDEN_PROGRESS_SLUGS.has(remapped)) {
-      return remapped
-    }
-  }
-  if (cleaned.length <= 80 && !FORBIDDEN_PROGRESS_SLUGS.has(cleaned)) {
-    return cleaned
-  }
-  const hash8 = hashSlugSuffix(cleaned)
-  const prefix = cleaned.slice(0, 71).replace(/-+$/, '')
-  const clamped = prefix ? `${prefix}-${hash8}` : `sujet-${hash8}`
-  if (FORBIDDEN_PROGRESS_SLUGS.has(clamped) || Object.hasOwn(Object.prototype, clamped)) {
-    return `sujet-${hash8}`
-  }
-  return clamped
-}
-
-function isValidCourseProfile(candidate) {
-  const trimmedSlug =
-    candidate && typeof candidate.slug === 'string' ? candidate.slug.trim() : ''
-  return Boolean(
-    candidate &&
-      typeof candidate === 'object' &&
-      typeof candidate.displayTitle === 'string' &&
-      candidate.displayTitle.trim() &&
-      trimmedSlug &&
-      trimmedSlug.length <= 80 &&
-      !FORBIDDEN_PROGRESS_SLUGS.has(trimmedSlug) &&
-      !Object.hasOwn(Object.prototype, trimmedSlug) &&
-      Array.isArray(candidate.chapters) &&
-      candidate.chapters.length > 0,
-  )
-}
-
-// Protège resolveSubjectProfile contre les collisions Object.prototype (ex. "constructor", "prototype")
-// et borne les slugs à 80 caractères sans modifier src/utils/subjectBuilder.js (périmètre M1)
-function resolveSafeCourseProfile(rawInput, options = {}) {
-  const trimmedRaw = typeof rawInput === 'string' ? rawInput.trim() : ''
-  const normalizedSlug = trimmedRaw
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-
-  const isProtoCollision =
-    (trimmedRaw && Object.hasOwn(Object.prototype, trimmedRaw)) ||
-    FORBIDDEN_PROGRESS_SLUGS.has(trimmedRaw.toLowerCase()) ||
-    OBJECT_PROTO_SLUGS.has(normalizedSlug) ||
-    normalizedSlug === 'proto'
-
-  let candidate = null
-  if (!isProtoCollision) {
-    try {
-      candidate = resolveSubjectProfile(rawInput, options)
-    } catch {
-      candidate = null
-    }
-  }
-
-  // Si le profil généré dépasse 80 caractères sur son slug (hors clés interdites), on borne le slug sans perdre le contenu
-  if (
-    candidate &&
-    typeof candidate === 'object' &&
-    typeof candidate.slug === 'string' &&
-    candidate.slug.trim().length > 80 &&
-    !FORBIDDEN_PROGRESS_SLUGS.has(candidate.slug.trim()) &&
-    !Object.hasOwn(Object.prototype, candidate.slug.trim())
-  ) {
-    candidate = {
-      ...candidate,
-      slug: clampSafeSlug(candidate.slug),
-    }
-  }
-
-  if (!isValidCourseProfile(candidate)) {
-    const safeBaseTitle = trimmedRaw || 'Informatique générale'
-    // Utilise le slug normalisé (sans parenthèses ni "--") pour éviter que cleanSubjectLabel() ne retombe sur le mot-clé collisionnant
-    const safeQuerySeed = normalizedSlug || safeBaseTitle
-    const safeQueryInput = `${safeQuerySeed} concept`
-    let fallback = null
-    try {
-      fallback = resolveSubjectProfile(safeQueryInput, options)
-    } catch {
-      fallback = null
-    }
-    if (
-      fallback &&
-      typeof fallback === 'object' &&
-      typeof fallback.slug === 'string' &&
-      fallback.slug.trim().length > 80 &&
-      !FORBIDDEN_PROGRESS_SLUGS.has(fallback.slug.trim()) &&
-      !Object.hasOwn(Object.prototype, fallback.slug.trim())
-    ) {
-      fallback = {
-        ...fallback,
-        slug: clampSafeSlug(fallback.slug),
-      }
-    }
-    if (!isValidCourseProfile(fallback)) {
-      fallback = resolveSubjectProfile('Informatique générale', options)
-    }
-    const fallbackTitle =
-      typeof fallback?.displayTitle === 'string' && fallback.displayTitle.trim()
-        ? fallback.displayTitle.trim()
-        : 'Informatique générale'
-    const fallbackRaw =
-      typeof fallback?.rawSubject === 'string' && fallback.rawSubject.trim()
-        ? fallback.rawSubject.trim()
-        : fallbackTitle
-    candidate = {
-      ...fallback,
-      rawSubject: trimmedRaw || fallbackRaw,
-      displayTitle: trimmedRaw || fallbackTitle,
-    }
-  }
-
-  const safeDisplayTitle =
-    typeof candidate.displayTitle === 'string' && candidate.displayTitle.trim()
-      ? candidate.displayTitle.trim()
-      : 'Informatique générale'
-  const safeRawSubject =
-    typeof candidate.rawSubject === 'string' && candidate.rawSubject.trim()
-      ? candidate.rawSubject.trim()
-      : safeDisplayTitle
-  const clampedSlug = clampSafeSlug(
-    typeof candidate.slug === 'string' && candidate.slug.trim()
-      ? candidate.slug.trim()
-      : 'sujet-informatique',
-  )
-  const safeSlug =
-    clampedSlug &&
-    clampedSlug.length <= 80 &&
-    !FORBIDDEN_PROGRESS_SLUGS.has(clampedSlug) &&
-    !Object.hasOwn(Object.prototype, clampedSlug)
-      ? clampedSlug
-      : 'sujet-informatique'
-
-  return {
-    ...candidate,
-    slug: safeSlug,
-    rawSubject: safeRawSubject,
-    displayTitle: safeDisplayTitle,
-    subtitle: typeof candidate.subtitle === 'string' ? candidate.subtitle : '',
-    qualifier: typeof candidate.qualifier === 'string' ? candidate.qualifier : '',
-    domainLabel:
-      typeof candidate.domainLabel === 'string' && candidate.domainLabel.trim()
-        ? candidate.domainLabel
-        : 'Informatique',
-    axisLabel: typeof candidate.axisLabel === 'string' ? candidate.axisLabel : '',
-    level: typeof candidate.level === 'string' ? candidate.level : 'Fondamental',
-    estimatedDuration:
-      typeof candidate.estimatedDuration === 'string' ? candidate.estimatedDuration : '4–6 h',
-    summary: typeof candidate.summary === 'string' ? candidate.summary : '',
-    searchQuery:
-      typeof candidate.searchQuery === 'string' && candidate.searchQuery.trim()
-        ? candidate.searchQuery
-        : safeDisplayTitle,
-    fallbackQuery:
-      typeof candidate.fallbackQuery === 'string' && candidate.fallbackQuery.trim()
-        ? candidate.fallbackQuery
-        : 'programming',
-    aiPrompt:
-      typeof candidate.aiPrompt === 'string' && candidate.aiPrompt.trim()
-        ? candidate.aiPrompt
-        : `/expliquer Les concepts essentiels de « ${safeDisplayTitle} »`,
-    keyConcepts: Array.isArray(candidate.keyConcepts) ? candidate.keyConcepts : [],
-    studySteps: Array.isArray(candidate.studySteps) ? candidate.studySteps : [],
-    pitfalls: Array.isArray(candidate.pitfalls) ? candidate.pitfalls : [],
-    diagramNodes: Array.isArray(candidate.diagramNodes) ? candidate.diagramNodes : [],
-    relatedTopics: Array.isArray(candidate.relatedTopics) ? candidate.relatedTopics : [],
-    chapters: Array.isArray(candidate.chapters) ? candidate.chapters : [],
-    visualGallery: Array.isArray(candidate.visualGallery) ? candidate.visualGallery : [],
-    miniQuiz: Array.isArray(candidate.miniQuiz) ? candidate.miniQuiz : [],
-  }
-}
-
-// Construit l'URL paramétrée vers un autre sujet en préservant la provenance (?from= et ?fromHome=)
-function buildSubjectUrl(topic, { fromId = '', homeOrigin = '' } = {}) {
-  const params = [`sujet=${encodeURIComponent(topic)}`]
-  if (fromId) {
-    params[params.length] = `from=${encodeURIComponent(fromId)}`
-  }
-  if (homeOrigin) {
-    params[params.length] = `fromHome=${encodeURIComponent(homeOrigin)}`
-  }
-  return `/ressources?${params.join('&')}`
-}
-
-// Nettoie et dédoublonne le fil de sujets visités en excluant le sujet courant
-function buildCleanedTrail(trail, currentTitle) {
-  if (!Array.isArray(trail) || trail.length === 0) {
-    return []
-  }
-  const currentLower = (currentTitle || '').trim().toLowerCase()
-  const seen = new Set()
-  const result = []
-  for (const item of trail) {
-    if (typeof item !== 'string') {
-      continue
-    }
-    const clean = item.trim()
-    if (!clean) {
-      continue
-    }
-    const lower = clean.toLowerCase()
-    if (lower === currentLower || seen.has(lower)) {
-      continue
-    }
-    seen.add(lower)
-    result[result.length] = clean
-  }
-  return result.slice(-8)
-}
-
-// Fusionne et dédoublonne sans casse les sujets connexes du profil et de l'ouvrage d'origine
-function buildRelatedTopicList(profileTopics, resourceTopics, currentRaw, currentTitle) {
-  const seen = new Set()
-  if (currentRaw) {
-    seen.add(currentRaw.trim().toLowerCase())
-  }
-  if (currentTitle) {
-    seen.add(currentTitle.trim().toLowerCase())
-  }
-
-  const combined = [
-    ...(Array.isArray(profileTopics) ? profileTopics : []),
-    ...(Array.isArray(resourceTopics) ? resourceTopics : []),
-  ]
-
-  const result = []
-  for (const topic of combined) {
-    if (typeof topic !== 'string') {
-      continue
-    }
-    const clean = topic.trim()
-    if (!clean) {
-      continue
-    }
-    const lower = clean.toLowerCase()
-    if (seen.has(lower)) {
-      continue
-    }
-    seen.add(lower)
-    result[result.length] = clean
-    if (result.length >= 8) {
-      break
-    }
-  }
-  return result
-}
+import {
+  EMPTY_SUBJECT_PROGRESS,
+  resolveSafeCourseProfile,
+  buildSubjectUrl,
+  buildCleanedTrail,
+  buildRelatedTopicList,
+} from '../utils/subjectDetailHelpers.js'
+import SubjectResourcesSection from './subject/SubjectResourcesSection.jsx'
+import SubjectHero from './subject/SubjectHero.jsx'
 
 // Page complète de cours d'un sujet (sans 7e route, montée dans /ressources?sujet=...)
 // Props : rawSubject, fromWorkId, fromHome, returnSection, subjectTrail, fromResource, relatedSubjects, isFavorite, onToggleFavorite
@@ -773,221 +491,25 @@ function SubjectDetailView({
       </nav>
 
       {/* Hero Split : synthèse pédagogique & maîtrise à gauche + galerie multi-planches exportable à droite */}
-      <section className="glass p-4 p-md-5 mb-4" aria-labelledby="subject-hero-title">
-        <div className="row g-4 g-lg-5 align-items-center">
-          <div className="col-12 col-lg-7 min-w-0">
-            <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-              <span className="badge-categorie">
-                <span className="badge-categorie-text">{profile.domainLabel}</span>
-              </span>
-              {profile.axisLabel ? (
-                <span className="pill-cat">
-                  <i className="bi bi-bullseye text-accent" aria-hidden="true"></i>
-                  <span>{profile.axisLabel}</span>
-                </span>
-              ) : null}
-              <span className="pill-cat">
-                <i
-                  className={`bi ${profile.isCurated ? 'bi-patch-check' : 'bi-cpu'} text-accent`}
-                  aria-hidden="true"
-                ></i>
-                <span>{profile.isCurated ? 'Cours curé' : 'Cours structuré'}</span>
-              </span>
-              {showRawDescriptorBadge ? (
-                <span className="pill-cat subject-raw-descriptor">
-                  {`Descripteur : ${profile.rawSubject}`}
-                </span>
-              ) : null}
-            </div>
-
-            <h1
-              ref={heroTitleRef}
-              tabIndex={-1}
-              id="subject-hero-title"
-              className="subject-hero-title fw-bold mb-2"
-            >
-              {profile.displayTitle}
-              {profile.qualifier ? (
-                <span className="subject-hero-qualifier"> · {profile.qualifier}</span>
-              ) : null}
-            </h1>
-
-            <p className="text-muted-skillup mb-4 subject-hero-summary">{profile.summary}</p>
-
-            {/* Repères d'étude chiffrés */}
-            <div className="subject-metrics-strip mb-3">
-              <div className="glass-inner subject-metric-pill">
-                <span className="subject-metric-label">Niveau</span>
-                <span className="subject-metric-value">{profile.level}</span>
-              </div>
-              <div className="glass-inner subject-metric-pill">
-                <span className="subject-metric-label">Temps conseillé</span>
-                <span className="subject-metric-value tabular-nums">
-                  {profile.estimatedDuration}
-                </span>
-              </div>
-              <div className="glass-inner subject-metric-pill">
-                <span className="subject-metric-label">Contenu du cours</span>
-                <span className="subject-metric-value tabular-nums">
-                  {`${chaptersCount} chapitres · ${profile.keyConcepts.length} notions`}
-                </span>
-              </div>
-            </div>
-
-            {/* Ruban de progression persistée (chapitres lus + meilleur score mini-quiz) */}
-            <div className="glass-inner subject-course-progress mb-4">
-              <div className="subject-course-progress-meter">
-                <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
-                  <span className="small fw-bold text-white">Maîtrise du cours</span>
-                  <span className="small text-muted-skillup tabular-nums">
-                    {`${completedChaptersCount}/${chaptersCount} chapitres · Meilleur quiz ${currentProgress.bestQuizScore}/${persistedQuizTotal || 4}`}
-                  </span>
-                </div>
-                <div
-                  className="subject-course-progress-track"
-                  role="progressbar"
-                  aria-valuenow={masteryPercent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Progression du cours"
-                >
-                  <div
-                    className="subject-course-progress-fill"
-                    style={{ width: `${masteryPercent}%` }}
-                  ></div>
-                </div>
-              </div>
-
-              <div className="subject-course-progress-badges">
-                <span className="badge-terminee tabular-nums">
-                  <i className="bi bi-award" aria-hidden="true"></i>
-                  <span>{`${masteryPercent}% lu`}</span>
-                </span>
-              </div>
-            </div>
-
-            {/* Doubles actions : Assistant IA contextuel + Recherche élargie catalogue */}
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              <Link
-                to="/assistant"
-                state={{ initialPrompt: profile.aiPrompt }}
-                className="btn-skillup text-decoration-none"
-              >
-                <i className="bi bi-stars" aria-hidden="true"></i>
-                <span>Étudier ce sujet avec l&apos;IA</span>
-              </Link>
-
-              <Link
-                to={`/ressources?q=${encodeURIComponent(profile.searchQuery)}`}
-                className="btn-glass text-decoration-none"
-              >
-                <i className="bi bi-search" aria-hidden="true"></i>
-                <span>Explorer dans le catalogue</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* Galerie multi-planches SVG sécurisée dans <img> + export PNG / SVG */}
-          <div className="col-12 col-lg-5">
-            <div className="glass-inner p-3 subject-visual-card subject-visual-gallery">
-              <div className="d-flex align-items-center justify-content-between gap-2">
-                <span className="eyebrow">
-                  {activePlate?.title || 'Visuel thématique'}
-                </span>
-                <span className="text-subtle-skillup small tabular-nums">
-                  {gallery.length > 0
-                    ? `${Math.max(
-                        1,
-                        gallery.findIndex((p) => p.id === activePlate?.id) + 1,
-                      )}/${gallery.length} · 800 × 500`
-                    : '800 × 500'}
-                </span>
-              </div>
-
-              {activeVisualSrc ? (
-                <div className="studio-image-frame subject-visual-stage">
-                  <img
-                    src={activeVisualSrc}
-                    alt={
-                      activePlate?.alt ||
-                      `Illustration pédagogique pour ${profile.displayTitle}`
-                    }
-                    className="studio-image-preview"
-                    width="800"
-                    height="500"
-                  />
-                </div>
-              ) : null}
-
-              {activePlate?.caption ? (
-                <p className="subject-visual-caption mb-0">{activePlate.caption}</p>
-              ) : null}
-
-              {/* Sélecteur de planches visuelles (Vue globale / Flux / Feuille de route) */}
-              {gallery.length > 1 ? (
-                <div
-                  className="subject-visual-thumbs"
-                  role="group"
-                  aria-label="Planches visuelles du cours"
-                >
-                  {gallery.map((plate) => {
-                    const isActivePlate = plate.id === activePlate?.id
-                    return (
-                      <button
-                        key={plate.id}
-                        type="button"
-                        className={`subject-visual-thumb ${isActivePlate ? 'is-active' : ''}`}
-                        aria-pressed={isActivePlate}
-                        title={plate.title}
-                        onClick={() => setSelectedPlateId(plate.id)}
-                      >
-                        <img
-                          src={plate.dataUrl}
-                          alt=""
-                          aria-hidden="true"
-                          className="subject-visual-thumb-img"
-                          width="160"
-                          height="100"
-                        />
-                        <span className="subject-visual-thumb-label">{plate.title}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : null}
-
-              <div className="subject-visual-export-bar">
-                <button
-                  type="button"
-                  className="btn-glass btn-sm subject-export-btn"
-                  onClick={handleDownloadPng}
-                  disabled={!activeCleanSvg || isExportingPng}
-                >
-                  <i className="bi bi-download" aria-hidden="true"></i>
-                  <span>{isExportingPng ? 'Export PNG…' : 'Télécharger .png'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="btn-glass btn-sm subject-export-btn"
-                  onClick={() => downloadSvgFile(activeCleanSvg, exportTitle)}
-                  disabled={!activeCleanSvg}
-                >
-                  <i className="bi bi-filetype-svg" aria-hidden="true"></i>
-                  <span>.svg</span>
-                </button>
-              </div>
-
-              {exportNotice ? (
-                <div className="skillup-field-error mt-1" role="alert">
-                  <i className="bi bi-exclamation-circle" aria-hidden="true"></i>
-                  <span>{exportNotice}</span>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </section>
+      <SubjectHero
+        activeCleanSvg={activeCleanSvg}
+        activePlate={activePlate}
+        activeVisualSrc={activeVisualSrc}
+        chaptersCount={chaptersCount}
+        completedChaptersCount={completedChaptersCount}
+        currentProgress={currentProgress}
+        exportNotice={exportNotice}
+        exportTitle={exportTitle}
+        gallery={gallery}
+        handleDownloadPng={handleDownloadPng}
+        heroTitleRef={heroTitleRef}
+        isExportingPng={isExportingPng}
+        masteryPercent={masteryPercent}
+        persistedQuizTotal={persistedQuizTotal}
+        profile={profile}
+        setSelectedPlateId={setSelectedPlateId}
+        showRawDescriptorBadge={showRawDescriptorBadge}
+      />
 
       {/* Barre d'accès rapide aux sections du cours */}
       <nav aria-label="Sections du cours" className="glass-inner subject-course-nav mb-4">
@@ -1135,96 +657,21 @@ function SubjectDetailView({
       </section>
 
       {/* 7. Sujets connexes imbriqués + Ouvrages associés Open Library */}
-      <section id="subject-section-ressources" aria-labelledby="subject-resources-heading">
-        {nextTopics.length > 0 ? (
-          <div className="glass p-4 mb-4">
-            <div className="eyebrow mb-1">Continuer l&apos;exploration</div>
-            <h2 className="h5 fw-bold mb-3">Sujets connexes</h2>
-            <div className="d-flex flex-wrap gap-2">
-              {nextTopics.map((topic) => (
-                <Link
-                  key={topic}
-                  to={buildSubjectUrl(topic, {
-                    fromId: cleanFromId,
-                    homeOrigin: fromHome,
-                  })}
-                  state={{
-                    fromResource: fromResource || undefined,
-                    relatedSubjects,
-                    fromHome: fromHome || undefined,
-                    returnSection: returnSection || undefined,
-                    subjectTrail: nextTrail,
-                  }}
-                  className="glass-inner detail-subject-pill text-decoration-none"
-                >
-                  <span>{topic}</span>
-                  <i className="bi bi-arrow-up-right small" aria-hidden="true"></i>
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-          <div>
-            <div className="eyebrow mb-1">Catalogue Open Library</div>
-            <h2 id="subject-resources-heading" className="h4 fw-bold mb-0">
-              Documents &amp; ouvrages associés
-            </h2>
-          </div>
-
-          <Link
-            to={`/ressources?q=${encodeURIComponent(profile.searchQuery)}`}
-            className="link-accent small text-decoration-none fw-semibold"
-          >
-            <span>Voir tout dans le catalogue</span>
-            <i className="bi bi-arrow-right" aria-hidden="true"></i>
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <Spinner message={`Recherche d'ouvrages sur « ${profile.displayTitle} »…`} />
-        ) : error ? (
-          <ErrorMessage
-            variant="card"
-            title="Open Library ne répond pas"
-            message={error}
-          />
-        ) : resources.length === 0 ? (
-          <EmptyState
-            icon="bi-journal-bookmark"
-            title="Aucun ouvrage direct trouvé"
-            message={`Open Library n'a retourné aucun livre pour « ${profile.searchQuery} ». Tu peux explorer le catalogue ou interroger l'Assistant IA sur ce sujet.`}
-          >
-            <div className="d-flex flex-wrap justify-content-center gap-2">
-              <Link
-                to="/assistant"
-                state={{ initialPrompt: profile.aiPrompt }}
-                className="btn-glass text-decoration-none"
-              >
-                <i className="bi bi-stars" aria-hidden="true"></i>
-                <span>Étudier avec l&apos;IA</span>
-              </Link>
-              <Link to="/ressources" className="btn-glass text-decoration-none">
-                <span>Parcourir le catalogue</span>
-              </Link>
-            </div>
-          </EmptyState>
-        ) : (
-          <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xxl-4 g-4">
-            {resources.map((resource) => (
-              <div className="col" key={resource.id}>
-                <ResourceCard
-                  resource={resource}
-                  headingLevel="h3"
-                  isFavorite={isFavorite ? isFavorite(resource.id) : false}
-                  onToggleFavorite={onToggleFavorite}
-                />
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <SubjectResourcesSection
+        cleanFromId={cleanFromId}
+        error={error}
+        fromHome={fromHome}
+        fromResource={fromResource}
+        isFavorite={isFavorite}
+        isLoading={isLoading}
+        nextTopics={nextTopics}
+        nextTrail={nextTrail}
+        onToggleFavorite={onToggleFavorite}
+        profile={profile}
+        relatedSubjects={relatedSubjects}
+        resources={resources}
+        returnSection={returnSection}
+      />
 
       {/* Barre inférieure d'actions retour + Haut de page */}
       <div className="glass subject-course-bottom-nav">{renderReturnControls(true)}</div>
