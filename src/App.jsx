@@ -12,6 +12,8 @@ import useLocalStorage from './hooks/useLocalStorage.js'
 import useFocusTimer from './hooks/useFocusTimer.js'
 import { STORAGE_KEYS, TASK_STATUS } from './utils/constants.js'
 import { normalizeWorkId, sanitizeFavoris, sanitizeTaches } from './utils/helpers.js'
+import { useLanguage } from './i18n/languageCore.js'
+import { translateText } from './i18n/translations.js'
 
 // Valeurs initiales stables au niveau module pour éviter tout ré-attachement inutile des listeners
 const EMPTY_FAVORIS = []
@@ -43,6 +45,30 @@ function ScrollToTop() {
       window.scrollTo(0, 0)
     }
   }, [pathname, hash, state])
+
+  return null
+}
+
+// Titre de l'onglet propre à chaque page (historique, favoris du navigateur, lecteurs d'écran)
+const PAGE_TITLES = {
+  '/': 'Accueil',
+  '/ressources': 'Ressources',
+  '/favoris': 'Mes favoris',
+  '/revisions': 'Mes révisions',
+  '/assistant': 'Assistant IA',
+}
+
+function PageTitle() {
+  const { pathname } = useLocation()
+  const { language } = useLanguage()
+
+  useEffect(() => {
+    const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+    const label = cleanPath.startsWith('/ressources/')
+      ? 'Ressources'
+      : PAGE_TITLES[cleanPath] || 'Page introuvable'
+    document.title = `${translateText(label, language)} · SkillUp`
+  }, [pathname, language])
 
   return null
 }
@@ -91,7 +117,7 @@ function App() {
   useEffect(() => {
     function handleStorageQuotaError() {
       setStorageWarning(
-        'Le stockage local du navigateur est saturé ou bloqué : vos dernières modifications risquent de ne pas être enregistrées.',
+        'Le stockage local du navigateur est saturé ou bloqué : tes dernières modifications risquent de ne pas être enregistrées.',
       )
     }
 
@@ -241,6 +267,7 @@ function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <PageTitle />
       <div className="page-aura">
         {/* Arrière-plan animé global : faisceaux lumineux & constellation de particules */}
         <AnimatedBackground />
@@ -271,13 +298,18 @@ function App() {
         <div className="page-noise" aria-hidden="true"></div>
 
         <div className="page-content">
+          {/* Lien d'évitement : visible seulement au clavier, saute la navigation */}
+          <a href="#main-content" className="visually-hidden-focusable skip-link">
+            Aller au contenu
+          </a>
+
           {/* Navbar persistante : pilule flottante + barre d'onglets mobile (< 576 px) */}
           <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
           {/* Pastille Focus visible sur les autres pages pendant une session */}
           <FocusIsland timer={focusTimer} />
 
-          <main className="container py-4 main-container">
+          <main id="main-content" tabIndex={-1} className="container py-4 main-container">
             {storageWarning && (
               <div className="storage-warning-banner mb-3" role="alert">
                 <div className="d-flex align-items-center gap-2 min-w-0">

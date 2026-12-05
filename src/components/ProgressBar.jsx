@@ -2,6 +2,9 @@ import { withLocalization } from '../i18n/withLocalization.jsx'
 // Barre de progression des tâches (Module 3, Option A, section 9.2 accent orange)
 // Props : terminees, total, pourcentage
 function ProgressBar({ terminees, total, pourcentage }) {
+  // Accord selon le total (« 0 / 1 tâche terminée », « 1 / 3 tâches terminées »).
+  // Libellé isolé dans un <span> : il correspond alors exactement à une entrée des dictionnaires EN / AR.
+  const taskLabel = total > 1 ? 'tâches terminées' : 'tâche terminée'
   return (
     <div className="glass p-4 mb-4">
       <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
@@ -22,7 +25,7 @@ function ProgressBar({ terminees, total, pourcentage }) {
         aria-valuenow={pourcentage}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuetext={`${terminees} sur ${total} tâches terminées (${pourcentage} %)`}
+        aria-valuetext={`${terminees} sur ${total} ${taskLabel} (${pourcentage} %)`}
       >
         <div
           className="progress-bar skillup-progress-bar"
@@ -30,7 +33,7 @@ function ProgressBar({ terminees, total, pourcentage }) {
         ></div>
       </div>
       <div className="text-muted-skillup small tabular-nums">
-        {terminees} / {total} tâches terminées ({pourcentage} %)
+        {terminees} / {total} <span>{taskLabel}</span> ({pourcentage} %)
       </div>
     </div>
   )

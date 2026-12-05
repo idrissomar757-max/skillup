@@ -104,7 +104,7 @@ function Favorites({ favoris = EMPTY_LIST, isFavorite, onToggleFavorite, onResto
         <EmptyState
           icon="bi-heart"
           title="Aucun favori pour l'instant"
-          message="Vous n'avez encore aucun favori."
+          message="Tu n'as encore aucun favori."
         >
           <Link ref={emptyCtaRef} to="/ressources" className="btn-snow btn-mobile-full">
             <span>Explorer les ressources</span>

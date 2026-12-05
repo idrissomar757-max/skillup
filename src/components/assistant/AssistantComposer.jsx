@@ -118,6 +118,11 @@ function AssistantComposer({
           </div>
         )}
 
+        {/* Transparence : les questions quittent l'appareil */}
+        <p className="text-subtle-skillup small mb-2">
+          Tes questions et fichiers joints sont envoyés à Google Gemini pour générer les réponses.
+        </p>
+
         <label htmlFor="ai-question" className="visually-hidden">
           Ta question
         </label>

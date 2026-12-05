@@ -7,6 +7,17 @@ const aiApi = axios.create({
   timeout: 30000,
 })
 
+// Clé Gemini lue dans .env.local (VITE_AI_API_KEY), sans espaces autour
+function getApiKey() {
+  return ((typeof import.meta !== 'undefined' && import.meta.env?.VITE_AI_API_KEY) || '').trim()
+}
+
+// Vrai si une clé est configurée : la page Assistant le vérifie dès l'ouverture,
+// au lieu de laisser l'étudiant écrire une question qui échouera forcément
+export function isAssistantConfigured() {
+  return Boolean(getApiKey())
+}
+
 function getSystemInstruction(language = 'fr') {
   if (language === 'en') {
     return 'You are an educational assistant. Answer clearly and concisely in English for a computer science student. Keep generated learning materials and explanations in English.'
@@ -240,10 +251,10 @@ export async function askAssistant(
   extraSystemContext = '',
   language = 'fr',
 ) {
-  const apiKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AI_API_KEY) || ''
+  const apiKey = getApiKey()
 
   // Cas 1 : clé absente ou non configurée
-  if (!apiKey || !apiKey.trim()) {
+  if (!apiKey) {
     const error = new Error('MISSING_KEY')
     error.code = 'MISSING_KEY'
     throw error
@@ -305,8 +316,8 @@ export async function generateStudioArtifact({
   signal,
   language = 'fr',
 }) {
-  const apiKey = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AI_API_KEY) || ''
-  if (!apiKey || !apiKey.trim()) {
+  const apiKey = getApiKey()
+  if (!apiKey) {
     const error = new Error('MISSING_KEY')
     error.code = 'MISSING_KEY'
     throw error
@@ -377,21 +388,24 @@ export async function generateStudioArtifact({
   return spec.mode === 'json' ? parseStudioJson(rawText) : rawText.trim()
 }
 
+export const AI_UNAVAILABLE_MESSAGE =
+  "L'assistant IA n'est pas disponible pour le moment. Le catalogue, tes favoris et tes révisions restent accessibles."
+
 // Renvoie le message convivial correspondant aux cas de la section 8.4.2 (+ source Studio vide)
 export function getAIErrorMessage(error) {
   if (error?.code === 'MISSING_SOURCE') {
     return 'Pose d’abord une question, importe un fichier ou saisis un sujet dans le Studio.'
   }
   if (error?.code === 'MISSING_KEY') {
-    return 'Clé API non configurée. Ajoutez-la dans le fichier .env.local, puis relancez npm run dev.'
+    return AI_UNAVAILABLE_MESSAGE
   }
 
   if (error?.code === 'EMPTY_RESPONSE') {
-    return "L'assistant n'a pas pu répondre à cette question. Essayez de la reformuler."
+    return "L'assistant n'a pas pu répondre à cette question. Essaie de la reformuler."
   }
 
   if (error?.code === 'INVALID_RESPONSE') {
-    return 'La réponse générée est incomplète ou mal formée. Relancez la génération.'
+    return 'La réponse générée est incomplète ou mal formée. Relance la génération.'
   }
 
   const status = error?.response?.status
@@ -410,19 +424,19 @@ export function getAIErrorMessage(error) {
       return "L'API Gemini n'est pas disponible pour ce compte ou cette région."
     }
     if (!isKeyProblem && apiStatus === 'INVALID_ARGUMENT') {
-      return 'La demande envoyée est invalide (texte ou fichier trop long ?). Essayez de la raccourcir.'
+      return 'La demande envoyée est invalide (texte ou fichier trop long ?). Essaie de la raccourcir.'
     }
-    return 'Clé API invalide. Vérifiez votre configuration.'
+    return 'L’assistant IA est indisponible : sa configuration est invalide.'
   }
 
   if (status === 404) {
-    return 'Modèle IA introuvable. Vérifiez la configuration VITE_AI_MODEL.'
+    return 'L’assistant IA est indisponible : le modèle demandé est introuvable.'
   }
 
   if (status === 429) {
-    return 'Trop de requêtes. Réessayez dans quelques instants.'
+    return 'Trop de requêtes. Réessaie dans quelques instants.'
   }
 
   // 5xx, timeout, coupure réseau
-  return 'Le service est momentanément indisponible. Réessayez plus tard.'
+  return 'Le service est momentanément indisponible. Réessaie plus tard.'
 }

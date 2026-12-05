@@ -7,9 +7,11 @@ import StudioPanel from '../components/assistant/StudioPanel.jsx'
 import useLocalStorage from '../hooks/useLocalStorage.js'
 import { useLanguage } from '../i18n/languageCore.js'
 import {
+  AI_UNAVAILABLE_MESSAGE,
   askAssistant,
   generateStudioArtifact,
   getAIErrorMessage,
+  isAssistantConfigured,
 } from '../services/aiService.js'
 import { EMPTY_LIST, ASSISTANT_TAGS, STORAGE_KEYS, STUDIO_FORMATS } from '../utils/constants.js'
 import {
@@ -34,6 +36,13 @@ const MAX_ATTACHMENT_BYTES = 50 * 1024 // 50 Ko maximum pour un fichier texte/co
 const SPEECH_LANGUAGES = { fr: 'fr-FR', en: 'en-US', ar: 'ar-TN' }
 
 // Page Assistant IA : barre latérale autonome + espace conversationnel + Studio pédagogique
+// Clé Gemini présente ? Vérifié une fois au chargement (la clé ne change qu'au redémarrage de Vite)
+const AI_AVAILABLE = isAssistantConfigured()
+// L'indication technique n'apparaît que dans la console de développement, jamais à l'écran
+if (!AI_AVAILABLE && import.meta.env.DEV) {
+  console.warn('SkillUp : assistant désactivé. Ajoute VITE_AI_API_KEY dans .env.local puis relance npm run dev.')
+}
+
 function Assistant({ favoris = EMPTY_LIST, taches = EMPTY_LIST }) {
   const { language } = useLanguage()
   const location = useLocation()
@@ -443,6 +452,11 @@ function Assistant({ favoris = EMPTY_LIST, taches = EMPTY_LIST }) {
       return
     }
 
+    // Sans clé, on ne crée pas de conversation qui ne contiendrait qu'une erreur
+    if (!AI_AVAILABLE) {
+      return
+    }
+
     // Historique des échanges précédents de la conversation active (mémoire de suivi)
     const previousMessages = activeMessages
 
@@ -658,6 +672,10 @@ function Assistant({ favoris = EMPTY_LIST, taches = EMPTY_LIST }) {
     if (isGeneratingArtifact) {
       return
     }
+    if (!AI_AVAILABLE) {
+      setStudioError(AI_UNAVAILABLE_MESSAGE)
+      return
+    }
 
     const effectiveTopic = topicInput || activeConversation?.title || attachment?.name || ''
     if (!effectiveTopic && activeMessages.length === 0 && !attachment) {
@@ -822,7 +840,9 @@ function Assistant({ favoris = EMPTY_LIST, taches = EMPTY_LIST }) {
     }
   }
 
-  const isButtonDisabled = (!question.trim() && !attachment) || isLoading
+  const isButtonDisabled = !AI_AVAILABLE || (!question.trim() && !attachment) || isLoading
+  // Sans clé, l'avertissement reste affiché en permanence au-dessus de la saisie
+  const displayedComposerNotice = composerNotice || (AI_AVAILABLE ? '' : AI_UNAVAILABLE_MESSAGE)
   const showWelcomeStage = activeMessagesCount === 0 && !isLoading
 
   return (
@@ -928,7 +948,7 @@ function Assistant({ favoris = EMPTY_LIST, taches = EMPTY_LIST }) {
         <AssistantComposer
           activeTag={activeTag}
           attachment={attachment}
-          composerNotice={composerNotice}
+          composerNotice={displayedComposerNotice}
           fileInputRef={fileInputRef}
           filteredTags={filteredTags}
           handleFileChange={handleFileChange}
@@ -969,6 +989,8 @@ function Assistant({ favoris = EMPTY_LIST, taches = EMPTY_LIST }) {
         isGenerating={isGeneratingArtifact}
         generatingFormatId={generatingFormatId}
         studioError={studioError}
+        isAvailable={AI_AVAILABLE}
+        unavailableMessage={AI_UNAVAILABLE_MESSAGE}
         hasConversationSource={activeMessagesCount > 0 || Boolean(attachment)}
       />
     </div>

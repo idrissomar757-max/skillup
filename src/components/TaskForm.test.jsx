@@ -6,6 +6,10 @@ import { TASK_STATUS } from '../utils/constants.js'
 
 afterEach(cleanup)
 
+// Échéances fixes loin du jour courant : le test ne dépend pas de la date d'exécution
+const DATE_FUTURE = '2099-12-10'
+const DATE_PASSEE = '2000-01-15'
+
 function remplir({ titre = '', date = '' } = {}) {
   fireEvent.change(screen.getByLabelText(/Titre/), { target: { value: titre } })
   fireEvent.change(screen.getByLabelText(/Échéance/), { target: { value: date } })
@@ -16,7 +20,7 @@ describe('TaskForm', () => {
   it('refuse un titre vide', () => {
     const onAddTask = vi.fn()
     render(<TaskForm onAddTask={onAddTask} />)
-    remplir({ titre: '   ', date: '2026-12-10' })
+    remplir({ titre: '   ', date: DATE_FUTURE })
     expect(screen.getByText('Le titre est obligatoire.')).toBeTruthy()
     expect(onAddTask).not.toHaveBeenCalled()
   })
@@ -32,13 +36,21 @@ describe('TaskForm', () => {
   it('crée une tâche « en cours » puis vide le formulaire', () => {
     const onAddTask = vi.fn()
     render(<TaskForm onAddTask={onAddTask} />)
-    remplir({ titre: '  Réviser React  ', date: '2026-12-10' })
+    remplir({ titre: '  Réviser React  ', date: DATE_FUTURE })
     expect(onAddTask).toHaveBeenCalledTimes(1)
     expect(onAddTask.mock.calls[0][0]).toMatchObject({
       title: 'Réviser React',
-      dueDate: '2026-12-10',
+      dueDate: DATE_FUTURE,
       status: TASK_STATUS.EN_COURS,
     })
     expect(screen.getByLabelText(/Titre/).value).toBe('')
+  })
+
+  it('refuse une échéance déjà passée', () => {
+    const onAddTask = vi.fn()
+    render(<TaskForm onAddTask={onAddTask} />)
+    remplir({ titre: 'Réviser React', date: DATE_PASSEE })
+    expect(screen.getByText("L'échéance ne peut pas être dans le passé.")).toBeTruthy()
+    expect(onAddTask).not.toHaveBeenCalled()
   })
 })

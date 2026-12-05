@@ -15,7 +15,7 @@ const TACHE = {
   title: 'Réviser React',
   description: 'Hooks',
   dueDate: '2026-12-10',
-  status: TASK_STATUS.TODO,
+  status: TASK_STATUS.EN_COURS,
 }
 
 function ouvrirEdition(onUpdate = vi.fn()) {

@@ -42,16 +42,16 @@ describe('messages d’erreur de l’IA', () => {
       getAIErrorMessage(
         erreurHttp(400, { error: { status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }),
       ),
-    ).toBe('Clé API invalide. Vérifiez votre configuration.')
+    ).toBe('L’assistant IA est indisponible : sa configuration est invalide.')
     expect(getAIErrorMessage(erreurHttp(400, { error: { status: 'INVALID_ARGUMENT' } }))).toMatch(
       /demande envoyée est invalide/,
     )
   })
 
   it('affiche les messages du cahier pour 429 et 5xx', () => {
-    expect(getAIErrorMessage(erreurHttp(429))).toBe('Trop de requêtes. Réessayez dans quelques instants.')
+    expect(getAIErrorMessage(erreurHttp(429))).toBe('Trop de requêtes. Réessaie dans quelques instants.')
     expect(getAIErrorMessage(erreurHttp(503))).toBe(
-      'Le service est momentanément indisponible. Réessayez plus tard.',
+      'Le service est momentanément indisponible. Réessaie plus tard.',
     )
   })
 
@@ -73,8 +73,8 @@ describe('messages d’erreur de l’IA', () => {
 
 describe('translateText', () => {
   it('traduit une phrase connue et laisse le français tel quel', () => {
-    const phrase = 'Clé API invalide. Vérifiez votre configuration.'
-    expect(translateText(phrase, 'en')).toBe('Invalid API key. Check your configuration.')
+    const phrase = 'L’assistant IA est indisponible : sa configuration est invalide.'
+    expect(translateText(phrase, 'en')).toBe('The AI assistant is unavailable: its configuration is invalid.')
     expect(translateText(phrase, 'fr')).toBe(phrase)
   })
 

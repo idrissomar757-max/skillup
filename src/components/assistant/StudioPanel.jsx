@@ -29,6 +29,9 @@ function StudioPanel({
   generatingFormatId,
   studioError,
   hasConversationSource,
+  // Sans clé IA configurée, les formats sont grisés au lieu d'échouer au clic
+  isAvailable = true,
+  unavailableMessage = '',
 }) {
   const [studioTopic, setStudioTopic] = useState('')
 
@@ -182,12 +185,17 @@ function StudioPanel({
                 }
                 value={studioTopic}
                 onChange={(e) => setStudioTopic(e.target.value)}
-                disabled={isGenerating}
+                disabled={isGenerating || !isAvailable}
               />
             </div>
 
             {/* Grille des formats générateurs */}
             <div className="eyebrow mb-2">Créer un support</div>
+            {!isAvailable && unavailableMessage && (
+              <p className="text-subtle-skillup small mb-2" role="status">
+                {unavailableMessage}
+              </p>
+            )}
             <div className="studio-formats-grid mb-3">
               {STUDIO_FORMATS.map((fmt) => {
                 const isBusy = isGenerating && generatingFormatId === fmt.id
@@ -197,7 +205,7 @@ function StudioPanel({
                     type="button"
                     className={`studio-format-btn ${isBusy ? 'is-generating' : ''}`}
                     onClick={() => handleFormatClick(fmt)}
-                    disabled={isGenerating}
+                    disabled={isGenerating || !isAvailable}
                     title={fmt.description}
                   >
                     <span className="studio-format-icon" aria-hidden="true">

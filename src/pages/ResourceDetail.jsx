@@ -23,7 +23,7 @@ import {
   normalizeWorkId,
 } from '../utils/helpers.js'
 import { getOfflineDoc } from '../data/offlineCatalog.js'
-import { buildGuaranteedResourceSubjects } from '../utils/subjectBuilder.js'
+import { buildGuaranteedResourceSubjects } from '../utils/resourceSubjects.js'
 import { useLanguage } from '../i18n/languageCore.js'
 
 const UNKNOWN_AUTHOR_SENTINELS = new Set([
