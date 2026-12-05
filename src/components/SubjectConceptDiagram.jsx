@@ -286,7 +286,7 @@ function SubjectConceptDiagram({ profile }) {
             })}
 
             {/* Nœud central du sujet */}
-            <g>
+            <g translate="no">
               <title>{`${fullCenterDomain} — ${fullCenterTitle}`}</title>
               <rect
                 x="246"
@@ -303,7 +303,7 @@ function SubjectConceptDiagram({ profile }) {
                 y="156"
                 textAnchor="middle"
                 direction={isRtl ? 'rtl' : 'ltr'}
-                unicodeBidi="plaintext"
+                unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                 fill="var(--accent-ink)"
                 fontSize="11"
                 fontWeight="700"
@@ -315,7 +315,7 @@ function SubjectConceptDiagram({ profile }) {
                 y="182"
                 textAnchor="middle"
                 direction={isRtl ? 'rtl' : 'ltr'}
-                unicodeBidi="plaintext"
+                unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                 fill="var(--diagram-text)"
                 fontSize="16"
                 fontWeight="800"
@@ -327,7 +327,7 @@ function SubjectConceptDiagram({ profile }) {
                 y="201"
                 textAnchor="middle"
                 direction={isRtl ? 'rtl' : 'ltr'}
-                unicodeBidi="plaintext"
+                unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                 fill="var(--diagram-text-muted)"
                 fontSize="11"
                 fontWeight="600"
@@ -354,6 +354,7 @@ function SubjectConceptDiagram({ profile }) {
               return (
                 <g
                   key={node.id}
+                  translate="no"
                   className={`subject-diagram-node ${isSelected ? 'is-selected' : ''}`}
                   onClick={() => handleSelectNode(node.id)}
                 >
@@ -373,7 +374,7 @@ function SubjectConceptDiagram({ profile }) {
                     y={boxY + 25}
                     textAnchor="start"
                     direction={isRtl ? 'rtl' : 'ltr'}
-                    unicodeBidi="plaintext"
+                    unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                     fill={layout.labelColor}
                     fontSize="11"
                     fontWeight="700"
@@ -385,7 +386,7 @@ function SubjectConceptDiagram({ profile }) {
                     y={boxY + 48}
                     textAnchor="start"
                     direction={isRtl ? 'rtl' : 'ltr'}
-                    unicodeBidi="plaintext"
+                    unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                     fill="var(--diagram-text)"
                     fontSize="14"
                     fontWeight="700"

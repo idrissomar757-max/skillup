@@ -23,6 +23,8 @@ function ResourceCard({
   onToggleFavorite,
   prioritizeCover = false,
   headingLevel = 'h2',
+  // false : masque les sujets bruts d'Open Library (en anglais), la catégorie traduite suffit
+  showSubjects = true,
 }) {
   const { language } = useLanguage()
   const [loadedUrl, setLoadedUrl] = useState(null)
@@ -143,7 +145,13 @@ function ResourceCard({
         </div>
 
         <HeadingTag className="resource-title">
-          <Link to={detailPath} state={{ resource }} className="resource-title-link">
+          <Link
+            to={detailPath}
+            state={{ resource }}
+            className="resource-title-link"
+            title={safeTitle}
+            translate={hasRealTitle ? 'no' : undefined}
+          >
             <span translate={hasRealTitle ? 'no' : undefined} dir="auto">
               {safeTitle}
             </span>
@@ -157,7 +165,7 @@ function ResourceCard({
           {safeAuthor}
         </p>
 
-        {visibleCardSubjects.length > 0 && (
+        {showSubjects && visibleCardSubjects.length > 0 && (
           <div
             className="d-flex flex-wrap gap-1 mb-2 resource-card-subjects"
             role="group"

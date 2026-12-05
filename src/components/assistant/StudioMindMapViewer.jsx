@@ -1,5 +1,6 @@
 import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
+import { toUniqueTextList } from '../../utils/textList.js'
 
 const BRANCH_TONES = ['tone-ember', 'tone-mint', 'tone-amber', 'tone-peach']
 
@@ -16,9 +17,8 @@ function StudioMindMapViewer({ artifact, onExport }) {
       uid: branch.id || `mm-branch-${pos}-${branch.title.slice(0, 12)}`,
       title: branch.title,
       tone: BRANCH_TONES[pos % BRANCH_TONES.length],
-      subItems: Array.isArray(branch.items)
-        ? branch.items.filter((sub) => typeof sub === 'string' && sub.trim())
-        : [],
+      // Textes uniques : chaque feuille sert de key
+      subItems: toUniqueTextList(branch.items),
     }))
 
   const [collapsedIds, setCollapsedIds] = useState([])
@@ -121,9 +121,9 @@ function StudioMindMapViewer({ artifact, onExport }) {
 
                   {!isCollapsed && branch.subItems.length > 0 && (
                     <ul className="studio-mindmap-leaves mb-0">
-                      {branch.subItems.map((leafText, leafPos) => (
+                      {branch.subItems.map((leafText) => (
                         <li
-                          key={`${branch.uid}-leaf-${leafPos}-${leafText.slice(0, 10)}`}
+                          key={leafText}
                           className="studio-mindmap-leaf"
                         >
                           {leafText}

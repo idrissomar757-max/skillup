@@ -1,6 +1,7 @@
 import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { exportScenesToWebm, isBrowserVideoExportSupported } from '../../utils/mediaExport.js'
+import { toUniqueTextList } from '../../utils/textList.js'
 
 const SCENE_AUTO_DURATION_MS = 5000
 const VOICE_START_FALLBACK_MS = 1400
@@ -19,9 +20,8 @@ function StudioVideoViewer({ artifact, onExport }) {
           ? scene.badge.trim()
           : `Scène ${pos + 1}`,
       keyPoint: typeof scene.keyPoint === 'string' ? scene.keyPoint.trim() : '',
-      bullets: Array.isArray(scene.bullets)
-        ? scene.bullets.filter((pt) => typeof pt === 'string' && pt.trim())
-        : [],
+      // Textes uniques : chaque repère sert de key
+      bullets: toUniqueTextList(scene.bullets),
       narration: typeof scene.narration === 'string' ? scene.narration.trim() : '',
     }))
 
@@ -297,9 +297,9 @@ function StudioVideoViewer({ artifact, onExport }) {
               )}
               {currentScene.bullets.length > 0 && (
                 <div className="d-flex flex-wrap gap-1">
-                  {currentScene.bullets.map((bulletText, bPos) => (
+                  {currentScene.bullets.map((bulletText) => (
                     <span
-                      key={`${currentScene.uid}-vb-${bPos}-${bulletText.slice(0, 8)}`}
+                      key={bulletText}
                       className="studio-video-chip"
                     >
                       {bulletText}

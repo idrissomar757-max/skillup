@@ -398,6 +398,11 @@ select.skillup-input::picker-icon {
   .search-pill-btn {
     width: 100%;
   }
+
+  /* R-10 : une seule pastille de sujet par carte sur mobile (cartes moins hautes) */
+  .resource-card-subjects > :nth-child(n + 2) {
+    display: none;
+  }
 }
 
 /* Erreurs de validation sous champ (section 9.2 + ecrans_10, charte orange sans rouge) */

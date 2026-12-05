@@ -852,6 +852,75 @@
   font-weight: 700;
 }
 
+/* Réglage de la durée du mode sélectionné (− / +) */
+.home-focus-duration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.home-focus-duration-label {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.home-focus-duration-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-inner-border);
+  background-color: rgba(var(--theme-tint-rgb), 0.035);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-skillup),
+    background-color var(--dur-fast) var(--ease-skillup);
+}
+
+.home-focus-duration-btn:hover:not(:disabled) {
+  border-color: rgba(255, 107, 44, 0.55);
+  background-color: rgba(255, 107, 44, 0.08);
+}
+
+.home-focus-duration-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.home-focus-duration-value {
+  min-width: 4.5rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.home-focus-duration-reset {
+  border: 0;
+  background: none;
+  padding: 0.25rem 0.4rem;
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.home-focus-duration-reset:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.home-focus-duration-hint {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--text-subtle);
+  font-size: 0.75rem;
+}
+
 .home-focus-gauge-wrap {
   position: relative;
   width: 100%;
@@ -1573,6 +1642,13 @@
 .home-course-ribbon.is-new {
   background-color: var(--amber);
   color: var(--ink-900);
+}
+
+/* Thème clair : --mint et --amber y sont foncés (#167a5b, #946000). Le texte sombre n'y atteignait
+   que 3,6:1 ; en blanc, le contraste passe à 5,3:1 (minimum WCAG AA : 4,5:1). */
+:root[data-theme='light'] .home-course-ribbon.is-recommended,
+:root[data-theme='light'] .home-course-ribbon.is-new {
+  color: #ffffff;
 }
 
 .home-course-year-pill {

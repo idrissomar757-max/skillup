@@ -1,4 +1,5 @@
 import { withLocalization } from '../../i18n/withLocalization.jsx'
+import { toUniqueTextList } from '../../utils/textList.js'
 // Visionneuse d'Infographie visuelle en charte sombre SkillUp dans le Studio
 function StudioInfographicViewer({ artifact, onExport }) {
   const data = artifact?.content && typeof artifact.content === 'object' ? artifact.content : {}
@@ -23,12 +24,9 @@ function StudioInfographicViewer({ artifact, onExport }) {
 
   const comparison =
     data.comparison && typeof data.comparison === 'object' ? data.comparison : null
-  const leftPoints = Array.isArray(comparison?.leftPoints)
-    ? comparison.leftPoints.filter((pt) => typeof pt === 'string' && pt.trim())
-    : []
-  const rightPoints = Array.isArray(comparison?.rightPoints)
-    ? comparison.rightPoints.filter((pt) => typeof pt === 'string' && pt.trim())
-    : []
+  // Textes uniques : chaque point sert de key
+  const leftPoints = toUniqueTextList(comparison?.leftPoints)
+  const rightPoints = toUniqueTextList(comparison?.rightPoints)
   const hasComparison = leftPoints.length > 0 || rightPoints.length > 0
 
   const isEmpty = highlights.length === 0 && steps.length === 0 && !hasComparison && !takeaway
@@ -112,8 +110,8 @@ function StudioInfographicViewer({ artifact, onExport }) {
                   {comparison?.leftTitle || 'Points forts'}
                 </div>
                 <ul className="studio-infog-list mb-0">
-                  {leftPoints.map((pt, pos) => (
-                    <li key={`left-${pos}-${pt.slice(0, 10)}`}>{pt}</li>
+                  {leftPoints.map((pt) => (
+                    <li key={pt}>{pt}</li>
                   ))}
                 </ul>
               </div>
@@ -127,8 +125,8 @@ function StudioInfographicViewer({ artifact, onExport }) {
                   {comparison?.rightTitle || 'Points de vigilance'}
                 </div>
                 <ul className="studio-infog-list mb-0">
-                  {rightPoints.map((pt, pos) => (
-                    <li key={`right-${pos}-${pt.slice(0, 10)}`}>{pt}</li>
+                  {rightPoints.map((pt) => (
+                    <li key={pt}>{pt}</li>
                   ))}
                 </ul>
               </div>

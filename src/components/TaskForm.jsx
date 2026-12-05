@@ -1,6 +1,6 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useRef, useState } from 'react'
-import { TASK_STATUS } from '../utils/constants.js'
+import { TASK_DESCRIPTION_MAX, TASK_STATUS, TASK_TITLE_MAX } from '../utils/constants.js'
 import { isValidIsoDate } from '../utils/helpers.js'
 
 // Formulaire contrôlé d'ajout d'une tâche de révision (Module 3, charte section 9.4)
@@ -64,8 +64,9 @@ function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
     // Création de la tâche avec identifiant unique Date.now().toString()
     onAddTask({
       id: Date.now().toString(),
-      title: title.trim(),
-      description: description.trim(),
+      // slice : un titre pré-rempli (« Planifier une révision ») ne dépasse pas non plus la limite
+      title: title.trim().slice(0, TASK_TITLE_MAX),
+      description: description.trim().slice(0, TASK_DESCRIPTION_MAX),
       dueDate,
       status: TASK_STATUS.EN_COURS,
     })
@@ -91,10 +92,11 @@ function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
             type="text"
             className={`form-control skillup-input ${errors.title ? 'is-invalid' : ''}`}
             placeholder="Ex. Réviser les hooks React"
+            maxLength={TASK_TITLE_MAX}
             value={title}
             aria-required="true"
             aria-invalid={Boolean(errors.title)}
-            aria-describedby={errors.title ? 'task-title-error' : undefined}
+            aria-describedby={errors.title ? 'task-title-error task-title-count' : 'task-title-count'}
             onChange={(e) => {
               setTitle(e.target.value)
               if (errors.title) {
@@ -112,6 +114,9 @@ function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
               <span>{errors.title}</span>
             </div>
           )}
+          <div id="task-title-count" className="text-subtle-skillup small text-end tabular-nums mt-1">
+            {title.length}/{TASK_TITLE_MAX}
+          </div>
         </div>
 
         <div className="mb-3">
@@ -123,9 +128,14 @@ function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
             rows="3"
             className="form-control skillup-input"
             placeholder="Chapitres, exercices ou points à revoir…"
+            maxLength={TASK_DESCRIPTION_MAX}
+            aria-describedby="task-description-count"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           ></textarea>
+          <div id="task-description-count" className="text-subtle-skillup small text-end tabular-nums mt-1">
+            {description.length}/{TASK_DESCRIPTION_MAX}
+          </div>
         </div>
 
         <div className="mb-4">

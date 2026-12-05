@@ -24,5 +24,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{js,jsx}'],
+    // Les dictionnaires anglais / arabe sont chargés à la demande dans l'application ;
+    // pour les tests, ils sont enregistrés d'avance
+    setupFiles: ['./src/setupTests.js'],
   },
 })

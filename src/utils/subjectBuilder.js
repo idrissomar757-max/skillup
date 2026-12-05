@@ -44,7 +44,7 @@ const STOPWORDS = new Set([
   'language',
 ])
 
-// Normalise une chaîne pour le matching insensible à la casse et aux accents
+// Normalise une chaîne pour le matching insensible à la casse, aux accents et aux apostrophes typographiques
 function normalizeAsciiLower(value) {
   if (typeof value !== 'string') {
     return ''
@@ -52,6 +52,7 @@ function normalizeAsciiLower(value) {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019\u201b\u02bc]/g, "'")
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim()
@@ -113,10 +114,79 @@ function stripLoneSurrogates(value) {
   return cleaned
 }
 
-// Tronque une chaîne par points de code Unicode sans jamais couper une paire de substitution
-function safeSlice(value, maxCodePoints) {
+// Tronque par points de code Unicode en ajoutant « … » uniquement si la chaîne dépasse la borne
+export function ellipsisSlice(value, maxCodePoints) {
   const limit = Number.isFinite(maxCodePoints) ? Math.max(0, Math.trunc(maxCodePoints)) : 0
-  return Array.from(stripLoneSurrogates(value)).slice(0, limit).join('')
+  if (limit === 0) {
+    return ''
+  }
+  const codePoints = Array.from(stripLoneSurrogates(value).trim())
+  if (codePoints.length <= limit) {
+    return codePoints.join('')
+  }
+  if (limit === 1) {
+    return '…'
+  }
+  return `${codePoints.slice(0, limit - 1).join('').trimEnd()}…`
+}
+
+// Découpe un texte aux frontières de mots en au plus `maxLines` lignes de longueur <= `maxLineLen`
+export function wrapSvgLines(value, maxLineLen, maxLines = 2) {
+  const limit = Number.isFinite(maxLineLen) ? Math.max(1, Math.trunc(maxLineLen)) : 1
+  const lineLimit = Number.isFinite(maxLines) ? Math.max(1, Math.trunc(maxLines)) : 1
+  const words = stripLoneSurrogates(value).trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) {
+    return []
+  }
+  const lines = []
+  let current = ''
+  let truncated = false
+  for (let idx = 0; idx < words.length; idx += 1) {
+    const word = words[idx]
+    const candidate = current ? `${current} ${word}` : word
+    if (Array.from(candidate).length <= limit) {
+      current = candidate
+    } else if (!current) {
+      lines[lines.length] = ellipsisSlice(word, limit)
+      if (lines.length === lineLimit && idx < words.length - 1) {
+        truncated = true
+        break
+      }
+    } else {
+      lines[lines.length] = current
+      current = ''
+      if (lines.length === lineLimit) {
+        truncated = true
+        break
+      }
+      if (Array.from(word).length <= limit) {
+        current = word
+      } else {
+        lines[lines.length] = ellipsisSlice(word, limit)
+        if (lines.length === lineLimit && idx < words.length - 1) {
+          truncated = true
+          break
+        }
+      }
+    }
+  }
+  if (current && lines.length < lineLimit) {
+    lines[lines.length] = current
+  } else if (current) {
+    truncated = true
+  }
+  if (truncated && lines.length > 0) {
+    const lastIdx = lines.length - 1
+    const last = lines[lastIdx]
+    if (!last.endsWith('…')) {
+      const lastCp = Array.from(last)
+      lines[lastIdx] =
+        lastCp.length >= limit
+          ? `${lastCp.slice(0, Math.max(0, limit - 1)).join('').trimEnd()}…`
+          : `${last}…`
+    }
+  }
+  return lines
 }
 
 // Échappe strictement tout texte injecté dans du XML/SVG (retire C0 interdits et demi-paires isolées)
@@ -170,6 +240,7 @@ export function cleanSubjectLabel(raw, language = 'fr') {
       raw: '',
       canonical: 'Sujet informatique',
       qualifier: '',
+      classificationText: '',
       slug: 'sujet-informatique',
       searchTerms: 'programming',
       fallbackKeyword: 'programming',
@@ -199,6 +270,9 @@ export function cleanSubjectLabel(raw, language = 'fr') {
     : ''
   const mappedQualifier = mappedQualifierRaw ? translateText(mappedQualifierRaw, language) : ''
   const qualifier = [mappedQualifier, subdivisionText].filter(Boolean).join(' · ')
+  const classificationText = [basePart, rawQualifier, mappedQualifierRaw, subdivisionText]
+    .filter(Boolean)
+    .join(' ')
 
   const canonical = formatCanonicalLabel(basePart)
   const slug =
@@ -222,6 +296,7 @@ export function cleanSubjectLabel(raw, language = 'fr') {
     raw: rawTrimmed,
     canonical,
     qualifier,
+    classificationText,
     slug,
     searchTerms,
     fallbackKeyword: significant,
@@ -310,9 +385,18 @@ const AXIS_FOCUS_MAP = {
   },
 }
 
+// Applique l'élision française correcte (« d' » devant voyelle/h muet, « de » devant consonne)
+function formatFrenchDe(label) {
+  const clean = String(label || '').trim()
+  if (!clean) {
+    return ''
+  }
+  return /^[aeiouyàâäéèêëîïôöùûüÿœæh]/i.test(clean) ? `d'${clean}` : `de ${clean}`
+}
+
 // Construit un profil structuré déterministe pour tout sujet dynamique Open Library
 function buildDynamicProfile(cleaned) {
-  const normalized = normalizeAsciiLower(`${cleaned.canonical} ${cleaned.qualifier}`)
+  const normalized = normalizeAsciiLower(cleaned.classificationText || cleaned.raw)
   const hashValue = fnv1aHash(cleaned.slug || normalized)
   const { axis, matched: isInScope } = inferAxisForSubject(normalized, hashValue)
   const axisFocus = AXIS_FOCUS_MAP[axis.key] || AXIS_FOCUS_MAP.algo
@@ -531,7 +615,7 @@ function buildDynamicProfile(cleaned) {
 
   const topicCorrectIdx = hashValue % 4
   const topicOptionsRaw = [
-    `Maîtriser le vocabulaire, modéliser ${axisFocus.angle} et valider sur un cas concret`,
+    `Maîtriser le vocabulaire, pratiquer (${axisFocus.angle}) et valider sur un cas concret`,
     `Ignorer les cas limites et sauter directement aux optimisations avancées`,
     `Apprendre uniquement par cœur sans consulter d’exemple ni de test`,
     `Mélanger toutes les responsabilités sans contrat ni séparation claire`,
@@ -608,7 +692,7 @@ function buildDynamicProfile(cleaned) {
       {
         id: `${cleaned.slug}-kc-2`,
         term: `Modèles & Mécanismes`,
-        summary: `Relier ${title} aux principes d'${axis.label.toLowerCase()} (${axisFocus.angle}).`,
+        summary: `Relier ${title} aux principes ${formatFrenchDe(axis.label.toLowerCase())} (${axisFocus.angle}).`,
       },
       {
         id: `${cleaned.slug}-kc-3`,
@@ -701,41 +785,12 @@ export function resolveSubjectProfile(rawSubject, options = {}) {
 }
 
 // Découpe un titre en 1 à 2 lignes sûres pour l'affichage dans le SVG 800x500
-function splitSvgTitleLines(title, maxLineLen = 22) {
-  const words = stripLoneSurrogates(title || '').trim().split(/\s+/).filter(Boolean)
-  if (words.length === 0) {
+function splitSvgTitleLines(title, maxLineLen = 19) {
+  const lines = wrapSvgLines(title, maxLineLen, 2)
+  if (lines.length === 0) {
     return ['Sujet SkillUp']
   }
-  const lines = []
-  let current = ''
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word
-    if (Array.from(candidate).length <= maxLineLen || !current) {
-      current = candidate
-    } else {
-      lines[lines.length] = current
-      current = word
-      if (lines.length === 2) {
-        break
-      }
-    }
-  }
-  if (current && lines.length < 2) {
-    lines[lines.length] = current
-  }
-  if (
-    lines.length === 2 &&
-    Array.from(words.join(' ')).length > Array.from(lines.join(' ')).length + 1
-  ) {
-    const last = lines[1]
-    lines[1] =
-      Array.from(last).length > maxLineLen - 1
-        ? `${safeSlice(last, maxLineLen - 2)}…`
-        : `${last}…`
-  }
-  return lines.map((line) =>
-    Array.from(line).length > maxLineLen + 2 ? `${safeSlice(line, maxLineLen + 1)}…` : line,
-  )
+  return lines
 }
 
 function getSvgPalette(theme = 'dark') {
@@ -752,7 +807,9 @@ function getSvgPalette(theme = 'dark') {
       accentSoft: '#C64B18',
       accentInk: '#8F3511',
       mint: '#167A5B',
+      mintInk: '#116148',
       amber: '#946000',
+      amberInk: '#734A00',
       panelFill: '#F7F8FB',
       panelHeadFill: '#EDF0F6',
       panelInnerFill: '#FFFFFF',
@@ -782,7 +839,9 @@ function getSvgPalette(theme = 'dark') {
     accentSoft: '#FF9A5E',
     accentInk: '#FFB089',
     mint: '#8FE6C9',
+    mintInk: '#8FE6C9',
     amber: '#FFC970',
+    amberInk: '#FFC970',
     panelFill: '#11131A',
     panelHeadFill: '#181B24',
     panelInnerFill: '#12141C',
@@ -900,42 +959,48 @@ export function buildSubjectIllustrationSvg(profile, options = {}) {
     typeof options === 'string' ? { theme: options } : options || {}
   const isRtl = language === 'ar'
   const textDir = isRtl ? 'rtl' : 'ltr'
+  const bidiMode = isRtl ? 'embed' : 'plaintext'
   const palette = getSvgPalette(theme)
   const safeProfile = profile || resolveSubjectProfile('', { theme, language })
   const seed = fnv1aHash(safeProfile.slug || safeProfile.displayTitle)
   const translatedTitle = translateText(safeProfile.displayTitle || 'Sujet informatique', language)
   const titleLines = splitSvgTitleLines(
     translatedTitle || translateText('Sujet SkillUp', language),
-    21,
+    19,
   )
-  const domainText = escapeXml(
+  const rawDomainLabel = stripLoneSurrogates(
     translateText(safeProfile.domainLabel || 'Informatique', language),
+  ).trim()
+  const domainCodePoints = Array.from(rawDomainLabel)
+  const truncatedDomain =
+    domainCodePoints.length > 38
+      ? `${domainCodePoints.slice(0, 37).join('')}…`
+      : rawDomainLabel
+  const domainPillWidth = Math.max(
+    236,
+    Math.min(384, 40 + Array.from(truncatedDomain).length * 9),
   )
+  const domainText = escapeXml(truncatedDomain)
   const levelLabel = translateText('Niveau', language)
   const durationLabel = translateText('Durée', language)
   const levelText = escapeXml(translateText(safeProfile.level || 'Fondamental', language))
   const durationText = escapeXml(translateText(safeProfile.estimatedDuration || '6 h', language))
   const brandBadge = escapeXml(translateText('SKILLUP · FICHE SUJET', language))
   const rawSub = safeProfile.qualifier || safeProfile.subtitle || ''
-  const subText = escapeXml(
-    safeSlice(rawSub ? translateText(rawSub, language) : '', 56),
-  )
+  const subLines = wrapSvgLines(rawSub ? translateText(rawSub, language) : '', 42, 2)
 
   const keywords = (safeProfile.keyConcepts || [])
     .slice(0, 3)
-    .map((kc) => {
-      const translatedTerm = translateText(String(kc.term || ''), language)
-      return safeSlice(translatedTerm.split('&')[0].trim(), 18)
-    })
+    .map((kc) => ellipsisSlice(translateText(String(kc.term || ''), language), 14))
     .filter(Boolean)
 
   const chipsSvg = keywords
     .map((kw, idx) => {
-      const chipX = 48 + idx * 144
+      const chipX = 48 + idx * 132
       const accentColor = idx === 1 ? palette.mint : idx === 2 ? palette.amber : palette.accentSoft
       return [
-        `<rect x="${chipX}" y="388" width="134" height="34" rx="17" fill="${palette.panelInnerFill}" stroke="${accentColor}" stroke-opacity="0.55" stroke-width="1.2" />`,
-        `<text x="${chipX + 67}" y="410" text-anchor="middle" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="600">${escapeXml(kw)}</text>`,
+        `<rect x="${chipX}" y="388" width="124" height="34" rx="17" fill="${palette.panelInnerFill}" stroke="${accentColor}" stroke-opacity="0.55" stroke-width="1.2" />`,
+        `<text x="${chipX + 62}" y="410" text-anchor="middle" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="600">${escapeXml(kw)}</text>`,
       ].join('')
     })
     .join('')
@@ -944,11 +1009,18 @@ export function buildSubjectIllustrationSvg(profile, options = {}) {
   const titleSvg = titleLines
     .map(
       (line, idx) =>
-        `<text x="${leftColTextX}" y="${178 + idx * 44}" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${idx === 0 ? palette.titlePrimary : palette.titleSecondary}" font-family="Urbanist, system-ui, sans-serif" font-size="34" font-weight="800">${escapeXml(line)}</text>`,
+        `<text x="${leftColTextX}" y="${178 + idx * 44}" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${idx === 0 ? palette.titlePrimary : palette.titleSecondary}" font-family="Urbanist, system-ui, sans-serif" font-size="34" font-weight="800">${escapeXml(line)}</text>`,
     )
     .join('')
 
   const subtitleY = 178 + titleLines.length * 44 + 8
+  const subSvg = subLines
+    .map(
+      (line, idx) =>
+        `<text x="${leftColTextX}" y="${subtitleY + idx * 20}" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="15" font-weight="500">${escapeXml(line)}</text>`,
+    )
+    .join('')
+  const metricsY = subtitleY + (subLines.length > 1 ? 54 : subLines.length === 1 ? 38 : 0)
   const geometrySvg = buildAxisVisualGeometry(safeProfile.axisId, seed, palette)
 
   return [
@@ -974,17 +1046,15 @@ export function buildSubjectIllustrationSvg(profile, options = {}) {
     // Grille discrète de fond
     `<path d="M440 48 V452 M48 352 H752" stroke="${palette.gridLine}" stroke-width="1" />`,
     // Badge domaine en haut à gauche
-    `<rect x="48" y="48" width="236" height="32" rx="16" fill="${palette.badgeBg}" stroke="${palette.badgeStroke}" stroke-width="1.2" />`,
-    `<text x="166" y="69" text-anchor="middle" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.accentInk}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="700">${domainText}</text>`,
+    `<rect x="48" y="48" width="${domainPillWidth}" height="32" rx="16" fill="${palette.badgeBg}" stroke="${palette.badgeStroke}" stroke-width="1.2" />`,
+    `<text x="${48 + domainPillWidth / 2}" y="69" text-anchor="middle" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.accentInk}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="700">${domainText}</text>`,
     // Repère marque haut droite
-    `<text x="752" y="68" text-anchor="${isRtl ? 'start' : 'end'}" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">${brandBadge}</text>`,
+    `<text x="752" y="68" text-anchor="${isRtl ? 'start' : 'end'}" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">${brandBadge}</text>`,
     // Titre bicolore
     titleSvg,
-    subText
-      ? `<text x="${leftColTextX}" y="${subtitleY}" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="15" font-weight="500">${subText}</text>`
-      : '',
+    subSvg,
     // Métriques synthétiques
-    `<text x="${leftColTextX}" y="${subtitleY + 40}" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mint}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="700">${escapeXml(levelLabel)} : ${levelText}  ·  ${escapeXml(durationLabel)} : ${durationText}</text>`,
+    `<text x="${leftColTextX}" y="${metricsY}" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mintInk}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="700">${escapeXml(levelLabel)} : ${levelText}  ·  ${escapeXml(durationLabel)} : ${durationText}</text>`,
     // Géométrie thématique à droite
     geometrySvg,
     // Mots-clés en pied de carte
@@ -1020,13 +1090,14 @@ function buildFlowPlateSvg(profile, options = {}) {
   const { theme = 'dark', language = 'fr' } = options || {}
   const isRtl = language === 'ar'
   const textDir = isRtl ? 'rtl' : 'ltr'
+  const bidiMode = isRtl ? 'embed' : 'plaintext'
   const palette = getSvgPalette(theme)
   const safeProfile = profile || {}
   const titleText = escapeXml(
-    safeSlice(translateText(safeProfile.displayTitle || 'Sujet SkillUp', language), 34),
+    ellipsisSlice(translateText(safeProfile.displayTitle || 'Sujet SkillUp', language), 34),
   )
   const flowTitle = escapeXml(
-    safeSlice(translateText(safeProfile.flowDiagram?.title || 'Architecture & Flux', language), 54),
+    ellipsisSlice(translateText(safeProfile.flowDiagram?.title || 'Architecture & Flux', language), 54),
   )
   const flowBadge = escapeXml(translateText('SCHÉMA DE FLUX · COURS', language))
   const footerFlowLine = escapeXml(
@@ -1045,17 +1116,35 @@ function buildFlowPlateSvg(profile, options = {}) {
       }))
 
   const accents = [palette.accent, palette.mint, palette.amber, palette.accentSoft]
+  const textAccents = [palette.accentInk, palette.mintInk, palette.amberInk, palette.accentInk]
   const boxesSvg = rawSteps
     .map((step, idx) => {
       const boxX = 44 + idx * 182
       const boxTextX = isRtl ? boxX + 152 : boxX + 14
+      const stepBadgeW = 108
+      const stepBadgeX = isRtl ? boxX + 152 - stepBadgeW : boxX + 14
+      const stepBadgeTextX = stepBadgeX + stepBadgeW / 2
       const accent = accents[idx % accents.length]
+      const textAccent = textAccents[idx % textAccents.length]
       const label = escapeXml(
-        safeSlice(translateText(step.stepLabel || `Étape ${idx + 1}`, language), 14),
+        ellipsisSlice(translateText(step.stepLabel || `Étape ${idx + 1}`, language), 16),
       )
-      const stepTitle = escapeXml(safeSlice(translateText(step.title || '', language), 18))
-      const tag = escapeXml(safeSlice(translateText(step.metricTag || '', language), 18))
-      const detail = escapeXml(safeSlice(translateText(step.detail || '', language), 26))
+      const stepTitleLines = wrapSvgLines(translateText(step.title || '', language), 16, 2)
+      const stepTitleSvg = stepTitleLines
+        .map(
+          (line, lineIdx) =>
+            `<text x="${boxTextX}" y="${212 + lineIdx * 17}" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="14" font-weight="700">${escapeXml(line)}</text>`,
+        )
+        .join('')
+      const tag = escapeXml(ellipsisSlice(translateText(step.metricTag || '', language), 18))
+      const detailLines = wrapSvgLines(translateText(step.detail || '', language), 19, 3)
+      const detailBaseY = stepTitleLines.length > 1 ? 252 : 244
+      const detailSvg = detailLines
+        .map(
+          (line, lineIdx) =>
+            `<text x="${boxTextX}" y="${detailBaseY + lineIdx * 16}" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="500">${escapeXml(line)}</text>`,
+        )
+        .join('')
       const arrowSvg =
         idx < rawSteps.length - 1
           ? `<path d="M${boxX + 168} 252 H${boxX + 182}" stroke="${palette.accentSoft}" stroke-width="2.2" /><circle cx="${boxX + 178}" cy="252" r="3.5" fill="${palette.accent}" />`
@@ -1063,12 +1152,12 @@ function buildFlowPlateSvg(profile, options = {}) {
 
       return [
         `<rect x="${boxX}" y="148" width="166" height="214" rx="18" fill="${palette.panelInnerFill}" stroke="${accent}" stroke-opacity="0.55" stroke-width="1.5" />`,
-        `<rect x="${boxX + 14}" y="166" width="84" height="24" rx="12" fill="${accent}" fill-opacity="0.14" />`,
-        `<text x="${boxX + 56}" y="182" text-anchor="middle" direction="${textDir}" unicode-bidi="plaintext" fill="${accent}" font-family="Urbanist, system-ui, sans-serif" font-size="11" font-weight="700">${label}</text>`,
-        `<text x="${boxTextX}" y="218" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="15" font-weight="700">${stepTitle}</text>`,
-        `<text x="${boxTextX}" y="246" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="500">${detail}</text>`,
+        `<rect x="${stepBadgeX}" y="166" width="${stepBadgeW}" height="24" rx="12" fill="${accent}" fill-opacity="0.14" />`,
+        `<text x="${stepBadgeTextX}" y="182" text-anchor="middle" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${textAccent}" font-family="Urbanist, system-ui, sans-serif" font-size="11" font-weight="700">${label}</text>`,
+        stepTitleSvg,
+        detailSvg,
         `<rect x="${boxX + 14}" y="316" width="138" height="28" rx="10" fill="${palette.barNeutralLight}" stroke="${palette.panelStroke}" stroke-width="1" />`,
-        `<text x="${boxX + 83}" y="334" text-anchor="middle" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mint}" font-family="Urbanist, system-ui, sans-serif" font-size="11" font-weight="700">${tag}</text>`,
+        `<text x="${boxX + 83}" y="334" text-anchor="middle" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mintInk}" font-family="Urbanist, system-ui, sans-serif" font-size="11" font-weight="700">${tag}</text>`,
         arrowSvg,
       ].join('')
     })
@@ -1088,13 +1177,13 @@ function buildFlowPlateSvg(profile, options = {}) {
     '<rect width="800" height="500" rx="24" fill="url(#flowBg)" />',
     `<rect x="18" y="18" width="764" height="464" rx="20" fill="none" stroke="${palette.frameStroke}" stroke-width="1" />`,
     `<rect x="44" y="44" width="196" height="30" rx="15" fill="${palette.mintBadgeBg}" stroke="${palette.mintBadgeStroke}" stroke-width="1.2" />`,
-    `<text x="142" y="63" text-anchor="middle" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mint}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">${flowBadge}</text>`,
+    `<text x="142" y="63" text-anchor="middle" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mintInk}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">${flowBadge}</text>`,
     `<text x="756" y="63" text-anchor="end" direction="ltr" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">SKILLUP</text>`,
-    `<text x="${headerTextX}" y="106" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="24" font-weight="800">${titleText}</text>`,
-    `<text x="${headerTextX}" y="130" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="500">${flowTitle}</text>`,
+    `<text x="${headerTextX}" y="106" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="24" font-weight="800">${titleText}</text>`,
+    `<text x="${headerTextX}" y="130" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="500">${flowTitle}</text>`,
     boxesSvg,
     `<rect x="44" y="408" width="712" height="44" rx="14" fill="${palette.footerBannerBg}" stroke="${palette.footerBannerStroke}" stroke-width="1" />`,
-    `<text x="${footerTextX}" y="435" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.accentInk}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="600">${footerFlowLine}</text>`,
+    `<text x="${footerTextX}" y="435" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.accentInk}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="600">${footerFlowLine}</text>`,
     '</svg>',
   ].join('')
 }
@@ -1104,14 +1193,15 @@ function buildRoadmapPlateSvg(profile, options = {}) {
   const { theme = 'dark', language = 'fr' } = options || {}
   const isRtl = language === 'ar'
   const textDir = isRtl ? 'rtl' : 'ltr'
+  const bidiMode = isRtl ? 'embed' : 'plaintext'
   const palette = getSvgPalette(theme)
   const safeProfile = profile || {}
   const titleText = escapeXml(
-    safeSlice(translateText(safeProfile.displayTitle || 'Sujet SkillUp', language), 34),
+    ellipsisSlice(translateText(safeProfile.displayTitle || 'Sujet SkillUp', language), 34),
   )
   const rawGoldenRule = safeProfile.memoCard?.goldenRule || safeProfile.subtitle || ''
   const goldenRule = escapeXml(
-    safeSlice(rawGoldenRule ? translateText(rawGoldenRule, language) : '', 74),
+    ellipsisSlice(rawGoldenRule ? translateText(rawGoldenRule, language) : '', 74),
   )
   const roadmapBadge = escapeXml(translateText('REPÈRES & FEUILLE DE ROUTE', language))
   const footerRoadmap = escapeXml(
@@ -1119,6 +1209,7 @@ function buildRoadmapPlateSvg(profile, options = {}) {
   )
   const concepts = (safeProfile.keyConcepts || []).slice(0, 4)
   const accents = [palette.accent, palette.mint, palette.amber, palette.accentSoft]
+  const textAccents = [palette.accentInk, palette.mintInk, palette.amberInk, palette.accentInk]
 
   const cardsSvg = concepts
     .map((concept, idx) => {
@@ -1127,22 +1218,27 @@ function buildRoadmapPlateSvg(profile, options = {}) {
       const cardX = 44 + col * 364
       const cardY = 148 + row * 124
       const accent = accents[idx % accents.length]
+      const textAccent = textAccents[idx % textAccents.length]
       const term = escapeXml(
-        safeSlice(translateText(concept.term || `Concept ${idx + 1}`, language), 28),
+        ellipsisSlice(translateText(concept.term || `Concept ${idx + 1}`, language), 28),
       )
-      const summary = escapeXml(
-        safeSlice(translateText(concept.summary || '', language), 48),
-      )
+      const summaryLines = wrapSvgLines(translateText(concept.summary || '', language), 42, 2)
       const circleCx = isRtl ? cardX + 318 : cardX + 30
       const termX = isRtl ? cardX + 292 : cardX + 56
       const summaryX = isRtl ? cardX + 326 : cardX + 22
+      const summarySvg = summaryLines
+        .map(
+          (line, lineIdx) =>
+            `<text x="${summaryX}" y="${cardY + 68 + lineIdx * 18}" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="500">${escapeXml(line)}</text>`,
+        )
+        .join('')
 
       return [
         `<rect x="${cardX}" y="${cardY}" width="348" height="106" rx="16" fill="${palette.panelInnerFill}" stroke="${palette.panelStroke}" stroke-width="1.2" />`,
         `<circle cx="${circleCx}" cy="${cardY + 34}" r="14" fill="${accent}" fill-opacity="0.16" stroke="${accent}" stroke-width="1.4" />`,
-        `<text x="${circleCx}" y="${cardY + 39}" text-anchor="middle" direction="ltr" fill="${accent}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="800">0${idx + 1}</text>`,
-        `<text x="${termX}" y="${cardY + 39}" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="15" font-weight="700">${term}</text>`,
-        `<text x="${summaryX}" y="${cardY + 74}" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="500">${summary}</text>`,
+        `<text x="${circleCx}" y="${cardY + 39}" text-anchor="middle" direction="ltr" fill="${textAccent}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="800">0${idx + 1}</text>`,
+        `<text x="${termX}" y="${cardY + 39}" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="15" font-weight="700">${term}</text>`,
+        summarySvg,
       ].join('')
     })
     .join('')
@@ -1160,14 +1256,14 @@ function buildRoadmapPlateSvg(profile, options = {}) {
     '<rect width="800" height="500" rx="24" fill="url(#roadBg)" />',
     `<rect x="18" y="18" width="764" height="464" rx="20" fill="none" stroke="${palette.frameStroke}" stroke-width="1" />`,
     `<rect x="44" y="44" width="216" height="30" rx="15" fill="${palette.amberBadgeBg}" stroke="${palette.amberBadgeStroke}" stroke-width="1.2" />`,
-    `<text x="152" y="63" text-anchor="middle" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.amber}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">${roadmapBadge}</text>`,
+    `<text x="152" y="63" text-anchor="middle" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.amberInk}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">${roadmapBadge}</text>`,
     `<text x="756" y="63" text-anchor="end" direction="ltr" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="700">SKILLUP</text>`,
-    `<text x="${headerTextX}" y="106" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="24" font-weight="800">${titleText}</text>`,
-    `<text x="${headerTextX}" y="130" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="500">${goldenRule}</text>`,
+    `<text x="${headerTextX}" y="106" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.titlePrimary}" font-family="Urbanist, system-ui, sans-serif" font-size="24" font-weight="800">${titleText}</text>`,
+    `<text x="${headerTextX}" y="130" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="13" font-weight="500">${goldenRule}</text>`,
     cardsSvg,
     `<rect x="44" y="416" width="712" height="12" rx="6" fill="${palette.trackBg}" />`,
     `<rect x="44" y="416" width="534" height="12" rx="6" fill="${palette.mint}" />`,
-    `<text x="${headerTextX}" y="452" text-anchor="start" direction="${textDir}" unicode-bidi="plaintext" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="600">${footerRoadmap}</text>`,
+    `<text x="${headerTextX}" y="452" text-anchor="start" direction="${textDir}" unicode-bidi="${bidiMode}" fill="${palette.mutedText}" font-family="Urbanist, system-ui, sans-serif" font-size="12" font-weight="600">${footerRoadmap}</text>`,
     '</svg>',
   ].join('')
 }

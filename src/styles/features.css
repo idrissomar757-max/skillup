@@ -34,6 +34,23 @@
   color: var(--accent-text);
 }
 
+/* Favoris : la carte et son bouton « Planifier une révision » partagent la colonne.
+   La carte ne prend plus 100 % de la hauteur (sinon le bouton déborde sur la carte suivante) :
+   elle s'étire dans l'espace restant, et le bouton reste aligné en bas de chaque colonne. */
+.favorites-card-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.favorites-card-col > .resource-card {
+  flex: 1 1 auto;
+  height: auto;
+}
+
+.favorites-card-col > .plan-revision-btn {
+  flex-shrink: 0;
+}
+
 /* F2 — Barre de tri et bouton « Charger plus » du catalogue */
 .resources-sort {
   display: inline-flex;
@@ -221,4 +238,37 @@ html[dir='rtl'] .resources-sort .form-select {
 /* Formulaire de modification d'une tâche */
 .task-edit-form {
   display: block;
+}
+
+/* Bandeau affiché quand Open Library ne répond pas et que le catalogue de secours prend le relais */
+.resources-offline-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid var(--accent-text);
+}
+
+.resources-offline-notice > .bi {
+  font-size: 1.4rem;
+  color: var(--accent-text);
+}
+
+.resources-offline-notice > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+/* Étiquette du mode démo (?panne=1) : indique clairement que la panne est simulée */
+.resources-simulated-badge {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--accent-text);
+  border-radius: 999px;
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
 }

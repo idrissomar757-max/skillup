@@ -114,7 +114,7 @@ function FocusQuizTab({
 
               return (
                 <button
-                  key={`${currentQuestion.id}-opt-${optPos}`}
+                  key={optionText}
                   type="button"
                   className={`home-flashquiz-option ${stateClass}`}
                   onClick={() => handleSelectQuizOption(optPos)}

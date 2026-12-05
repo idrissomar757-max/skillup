@@ -6,7 +6,7 @@ import StatCard from '../components/StatCard.jsx'
 import SkillUpLogo from '../components/SkillUpLogo.jsx'
 import HomeFocusAnalytics from '../components/HomeFocusAnalytics.jsx'
 import HomeMediaCarousel from '../components/HomeMediaCarousel.jsx'
-import { DOMAINS, STORAGE_KEYS, TASK_STATUS } from '../utils/constants.js'
+import { EMPTY_LIST, DOMAINS, STORAGE_KEYS, TASK_STATUS } from '../utils/constants.js'
 import {
   formatDate,
   formatRelativeDays,
@@ -205,11 +205,12 @@ function getTaskUrgencyBadge(days) {
 
 // Page d'accueil SkillUp : présentation, aperçu d'activité, révisions et outils d'apprentissage.
 function Home({
-  favoris = [],
-  taches = [],
+  favoris = EMPTY_LIST,
+  taches = EMPTY_LIST,
   onToggleStatus,
   isFavorite,
   onToggleFavorite,
+  focusTimer,
 }) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -1015,6 +1016,7 @@ function Home({
         referenceDate={referenceDate}
         onToggleStatus={onToggleStatus}
         controllerRef={focusControllerRef}
+        timer={focusTimer}
       />
 
       {/* ◇ 04, ◇ 05 & ◇ 06 : Playground IA, Cours Populaires & FAQ */}

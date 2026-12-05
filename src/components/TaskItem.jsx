@@ -1,7 +1,7 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useState } from 'react'
 import { formatDate, formatRelativeDays, getDaysUntil, isValidIsoDate } from '../utils/helpers.js'
-import { TASK_STATUS } from '../utils/constants.js'
+import { TASK_DESCRIPTION_MAX, TASK_STATUS, TASK_TITLE_MAX } from '../utils/constants.js'
 
 // Élément individuel de la liste des tâches (Module 3, section 9.4) :
 // case à cocher, titre (barré si terminée), description, date JJ/MM/AAAA, badge statut/urgence, corbeille.
@@ -44,8 +44,8 @@ function TaskItem({ task, onToggleStatus, onDelete, onUpdate, checkboxRef }) {
       return
     }
     onUpdate(task.id, {
-      title: draft.title.trim(),
-      description: draft.description.trim(),
+      title: draft.title.trim().slice(0, TASK_TITLE_MAX),
+      description: draft.description.trim().slice(0, TASK_DESCRIPTION_MAX),
       dueDate: draft.dueDate,
     })
     setDraft(null)
@@ -66,6 +66,7 @@ function TaskItem({ task, onToggleStatus, onDelete, onUpdate, checkboxRef }) {
             id={titleId}
             type="text"
             className={`form-control ${errors.title ? 'is-invalid' : ''}`}
+            maxLength={TASK_TITLE_MAX}
             value={draft.title}
             onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
             autoFocus
@@ -80,6 +81,7 @@ function TaskItem({ task, onToggleStatus, onDelete, onUpdate, checkboxRef }) {
             id={descriptionId}
             className="form-control"
             rows={2}
+            maxLength={TASK_DESCRIPTION_MAX}
             value={draft.description}
             onChange={(e) => setDraft((prev) => ({ ...prev, description: e.target.value }))}
           ></textarea>

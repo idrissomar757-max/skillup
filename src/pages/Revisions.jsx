@@ -8,7 +8,7 @@ import TaskFilter from '../components/TaskFilter.jsx'
 import ProgressBar from '../components/ProgressBar.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { getProgress, matchesTaskHorizon, sortTasksByDueDate } from '../utils/helpers.js'
-import { TASK_STATUS } from '../utils/constants.js'
+import { EMPTY_LIST, TASK_STATUS } from '../utils/constants.js'
 
 // Libellés affichés dans la puce d'horizon active (liens profonds depuis l'Accueil)
 const HORIZON_LABELS = {
@@ -50,7 +50,7 @@ function parseValidHorizon(value) {
 // Page de gestion des tâches de révision (Module 3, layout responsive section 9.5)
 // Props : taches, onAddTask, onToggleStatus, onDeleteTask, onUpdateTask, onRestoreTask
 function Revisions({
-  taches = [],
+  taches = EMPTY_LIST,
   onAddTask,
   onToggleStatus,
   onDeleteTask,

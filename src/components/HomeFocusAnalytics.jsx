@@ -2,7 +2,7 @@ import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useLocalStorage from '../hooks/useLocalStorage.js'
-import { STORAGE_KEYS } from '../utils/constants.js'
+import { EMPTY_LIST, STORAGE_KEYS } from '../utils/constants.js'
 import {
   formatDate,
   formatRelativeDays,
@@ -14,18 +14,14 @@ import {
   getWeeklyFocusSeries,
   getWeeklyTaskLoad,
   sanitizeFlashQuizStats,
-  sanitizeFocusSessions,
 } from '../utils/helpers.js'
 import { pickFlashQuizQuestions } from '../data/flashQuizBank.js'
 import {
-  EMPTY_FOCUS_SESSIONS,
   DEFAULT_QUIZ_STATS,
-  FOCUS_PRESETS,
+  DEFAULT_FOCUS_DURATIONS,
   QUIZ_DURATION_SEC,
   QUIZ_QUESTION_COUNT,
   toLocalIsoDate,
-  createSessionId,
-  playFocusChime,
 } from './focus/focusUtils.js'
 import FocusHalfRingGauge from './focus/FocusHalfRingGauge.jsx'
 import FocusQuizTab from './focus/FocusQuizTab.jsx'
@@ -34,11 +30,12 @@ import FocusChargeTab from './focus/FocusChargeTab.jsx'
 
 // Section ◇ 03 : Cockpit Focus Pomodoro, Analytics Bklit 7j, Radar Compétences & Flash-Quiz 60s
 function HomeFocusAnalytics({
-  favoris = [],
-  taches = [],
+  favoris = EMPTY_LIST,
+  taches = EMPTY_LIST,
   referenceDate,
   onToggleStatus,
   controllerRef,
+  timer,
 }) {
   const selectUid = useId().replace(/:/g, '')
   const taskSelectId = `home-focus-task-select-${selectUid}`
@@ -48,28 +45,33 @@ function HomeFocusAnalytics({
       ? referenceDate
       : fallbackDate
 
-  // Persistance localStorage validée par sanitizers purs
-  const [sessions, setSessions] = useLocalStorage(
-    STORAGE_KEYS.FOCUS_SESSIONS,
-    EMPTY_FOCUS_SESSIONS,
-    sanitizeFocusSessions,
-  )
+  // Minuteur Focus reçu d'App (hook useFocusTimer) : il continue quand on quitte l'accueil
+  const {
+    sessions,
+    presets,
+    activePreset,
+    totalSec,
+    focusMinutes,
+    timerStatus,
+    canAdjustDuration,
+    soundEnabled,
+  } = timer
+
   const [quizStats, setQuizStats] = useLocalStorage(
     STORAGE_KEYS.FLASH_QUIZ_STATS,
     DEFAULT_QUIZ_STATS,
     sanitizeFlashQuizStats,
   )
 
-  // État du Minuteur Focus Pomodoro / Deep Work
-  const [presetKey, setPresetKey] = useState('focus')
-  const [remainingSec, setRemainingSec] = useState(25 * 60)
-  const [timerStatus, setTimerStatus] = useState('idle') // 'idle' | 'running' | 'paused' | 'done'
-  const [soundEnabled, setSoundEnabled] = useState(true)
-  const [selectedTaskChoice, setSelectedTaskChoice] = useState('') // '' = auto 1ère tâche, '__free__' = libre, ou id
-  const [timerAnnouncement, setTimerAnnouncement] = useState('')
+  // Tâche choisie : '' = 1re tâche à venir, '__free__' = session libre, ou un id.
+  // En revenant sur l'accueil pendant une session, on retrouve la tâche de cette session.
+  const [selectedTaskChoice, setSelectedTaskChoice] = useState(() => {
+    if (timer.timerStatus === 'idle') {
+      return ''
+    }
+    return timer.sessionTask ? timer.sessionTask.id : '__free__'
+  })
 
-  const endAtRef = useRef(null)
-  const completionGuardRef = useRef(false)
   const startPauseBtnRef = useRef(null)
 
   // État du Volet Droit (3 onglets : charge | radar | quiz)
@@ -94,8 +96,6 @@ function HomeFocusAnalytics({
 
   // Données dérivées au rendu (zéro setState dans useEffect)
   const upcomingTasks = getUpcomingTasks(taches, 20)
-  const activePreset = FOCUS_PRESETS.find((preset) => preset.key === presetKey) || FOCUS_PRESETS[0]
-  const totalSec = activePreset.minutes * 60
 
   let selectedTask = null
   if (selectedTaskChoice === '__free__') {
@@ -109,8 +109,6 @@ function HomeFocusAnalytics({
     selectedTask = upcomingTasks[0] || null
   }
 
-  const selectedTaskId = selectedTask ? selectedTask.id : ''
-  const selectedTaskTitle = selectedTask ? selectedTask.title : ''
   const taskSelectValue = selectedTask ? selectedTask.id : '__free__'
 
   const focusStreak = getFocusStreak(sessions, effectiveReferenceDate)
@@ -154,82 +152,18 @@ function HomeFocusAnalytics({
     quizStats.bestScore,
   )
 
-  // Méthode impérative non destructive exposée au bouton "Session Focus" du Hero
+  // Méthode impérative exposée au bouton « Session Focus » du Hero
   useImperativeHandle(
     controllerRef,
     () => ({
       focusAndStart() {
-        if (timerStatus !== 'running') {
-          if (timerStatus === 'done' || remainingSec <= 0) {
-            const focusDurationSec = 25 * 60
-            completionGuardRef.current = false
-            endAtRef.current = Date.now() + focusDurationSec * 1000
-            setPresetKey('focus')
-            setRemainingSec(focusDurationSec)
-            setTimerStatus('running')
-            setTimerAnnouncement('Session Focus de 25 minutes démarrée.')
-          } else {
-            completionGuardRef.current = false
-            endAtRef.current = Date.now() + remainingSec * 1000
-            setTimerStatus('running')
-            setTimerAnnouncement(`Session ${activePreset.label} démarrée.`)
-          }
-        }
+        timer.focusAndStart(selectedTask)
         startPauseBtnRef.current?.focus({ preventScroll: true })
       },
     }),
-    [timerStatus, remainingSec, activePreset.label],
+    [timer, selectedTask],
   )
 
-  // Horloge Focus sans dérive (250 ms recalibrée sur Date.now())
-  useEffect(() => {
-    if (timerStatus !== 'running' || !endAtRef.current) {
-      return undefined
-    }
-    const intervalId = setInterval(() => {
-      if (!endAtRef.current) {
-        clearInterval(intervalId)
-        return
-      }
-      const nextRemaining = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000))
-      setRemainingSec(nextRemaining)
-      if (nextRemaining <= 0) {
-        clearInterval(intervalId)
-        endAtRef.current = null
-        if (!completionGuardRef.current) {
-          completionGuardRef.current = true
-          const recordedMinutes = Math.max(1, Math.min(240, activePreset.minutes))
-          const completedSession = {
-            id: createSessionId(),
-            date: toLocalIsoDate(new Date()),
-            minutes: recordedMinutes,
-            mode: activePreset.key,
-            taskId: selectedTaskId,
-            taskTitle: selectedTaskTitle,
-          }
-          setSessions((prev) => sanitizeFocusSessions([...prev, completedSession]))
-          setTimerStatus('done')
-          setTimerAnnouncement(
-            `Session ${activePreset.label} de ${recordedMinutes} minutes terminée et enregistrée.`,
-          )
-          if (soundEnabled) {
-            playFocusChime()
-          }
-        }
-      }
-    }, 250)
-
-    return () => clearInterval(intervalId)
-  }, [
-    timerStatus,
-    activePreset.key,
-    activePreset.label,
-    activePreset.minutes,
-    selectedTaskId,
-    selectedTaskTitle,
-    soundEnabled,
-    setSessions,
-  ])
 
   // Horloge 60s du Flash-Quiz (active uniquement lorsque l'onglet Quiz est ouvert en mode Chrono)
   useEffect(() => {
@@ -279,94 +213,32 @@ function HomeFocusAnalytics({
     setQuizStats,
   ])
 
-  // Actions du Minuteur Focus
-  function handleSelectPreset(preset) {
-    endAtRef.current = null
-    completionGuardRef.current = false
-    setPresetKey(preset.key)
-    setRemainingSec(preset.minutes * 60)
-    setTimerStatus('idle')
-    setTimerAnnouncement(`Mode ${preset.label} sélectionné (${preset.minutes} minutes).`)
-  }
-
+  // Actions du Minuteur Focus (déléguées au minuteur partagé)
   function handleToggleStartPause() {
-    if (timerStatus === 'running') {
-      const exactRemaining = endAtRef.current
-        ? Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000))
-        : remainingSec
-      endAtRef.current = null
-      setRemainingSec(exactRemaining)
-      setTimerStatus('paused')
-      setTimerAnnouncement('Minuteur mis en pause.')
-      return
-    }
-    const startFromSec = timerStatus === 'done' || remainingSec <= 0 ? totalSec : remainingSec
-    completionGuardRef.current = false
-    endAtRef.current = Date.now() + startFromSec * 1000
-    setRemainingSec(startFromSec)
-    setTimerStatus('running')
-    setTimerAnnouncement(`Session ${activePreset.label} en cours.`)
+    timer.toggleStartPause(selectedTask)
   }
 
-  function handleResetTimer() {
-    endAtRef.current = null
-    completionGuardRef.current = false
-    setRemainingSec(totalSec)
-    setTimerStatus('idle')
-    setTimerAnnouncement('Minuteur réinitialisé.')
-  }
-
-  function handleValidateSessionNow() {
-    const currentLeft =
-      timerStatus === 'running' && endAtRef.current
-        ? Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000))
-        : remainingSec
-    const elapsedSec = Math.max(0, totalSec - currentLeft)
-    const minutesToLog =
-      timerStatus === 'idle' || elapsedSec < 30
-        ? activePreset.minutes
-        : Math.max(1, Math.min(240, Math.round(elapsedSec / 60)))
-
-    endAtRef.current = null
-    completionGuardRef.current = true
-    setRemainingSec(0)
-    setTimerStatus('done')
-
-    const loggedSession = {
-      id: createSessionId(),
-      date: toLocalIsoDate(new Date()),
-      minutes: minutesToLog,
-      mode: activePreset.key,
-      taskId: selectedTaskId,
-      taskTitle: selectedTaskTitle,
-    }
-    setSessions((prev) => sanitizeFocusSessions([...prev, loggedSession]))
-    setTimerAnnouncement(
-      `Session ${activePreset.label} de ${minutesToLog} minutes validée et ajoutée à ton suivi.`,
-    )
-    if (soundEnabled) {
-      playFocusChime()
+  // Changer de tâche pendant une session : la session enregistrée sera liée à la nouvelle tâche
+  function handleSelectTask(nextChoice) {
+    setSelectedTaskChoice(nextChoice)
+    if (timerStatus === 'running' || timerStatus === 'paused') {
+      const nextTask =
+        nextChoice === '__free__'
+          ? null
+          : upcomingTasks.find((taskItem) => taskItem.id === nextChoice) || null
+      timer.linkTask(nextTask)
     }
   }
 
-  // Lance immédiatement 25 min sur une tâche précise (appelé par la recommandation intelligente)
+  // Lance immédiatement une session Focus (durée réglée) sur une tâche précise (recommandation intelligente)
   function handleLaunchFocusOnTask(targetTask) {
-    const focusSec = 25 * 60
-    completionGuardRef.current = false
-    endAtRef.current = Date.now() + focusSec * 1000
     if (targetTask?.id) {
       setSelectedTaskChoice(targetTask.id)
     }
-    setPresetKey('focus')
-    setRemainingSec(focusSec)
-    setTimerStatus('running')
-    setTimerAnnouncement(
-      targetTask?.title
-        ? `Session Focus de 25 minutes lancée sur ${targetTask.title}.`
-        : 'Session Focus de 25 minutes lancée.',
-    )
+    timer.startFocus(targetTask)
     startPauseBtnRef.current?.focus({ preventScroll: true })
   }
+
 
   // Changement d'onglet droit avec pause / reprise propre du chrono 60s
   function handleSwitchAnalyticsTab(nextTab) {
@@ -526,14 +398,14 @@ function HomeFocusAnalytics({
               <button
                 type="button"
                 className={`home-focus-sound-btn ${soundEnabled ? '' : 'is-muted'}`}
-                onClick={() => setSoundEnabled((prev) => !prev)}
+                onClick={timer.toggleSound}
                 aria-pressed={soundEnabled}
                 aria-label={
                   soundEnabled
-                    ? 'Couper le carillon de fin de session'
-                    : 'Activer le carillon de fin de session'
+                    ? 'Couper les sons du minuteur'
+                    : 'Activer les sons du minuteur'
                 }
-                title={soundEnabled ? 'Carillon activé' : 'Carillon coupé'}
+                title={soundEnabled ? 'Sons activés (tic-tac et carillon)' : 'Sons coupés'}
               >
                 <i
                   className={`bi ${soundEnabled ? 'bi-volume-up' : 'bi-volume-mute'}`}
@@ -551,7 +423,7 @@ function HomeFocusAnalytics({
                 id={taskSelectId}
                 className="form-select skillup-input"
                 value={taskSelectValue}
-                onChange={(event) => setSelectedTaskChoice(event.target.value)}
+                onChange={(event) => handleSelectTask(event.target.value)}
                 aria-label="Choisir une tâche cible pour la session Focus"
               >
                 {upcomingTasks.map((taskItem) => {
@@ -570,14 +442,14 @@ function HomeFocusAnalytics({
 
             {/* 4 Presets de durée */}
             <div className="home-focus-presets" role="group" aria-label="Durées prédéfinies">
-              {FOCUS_PRESETS.map((preset) => {
+              {presets.map((preset) => {
                 const isActive = preset.key === activePreset.key
                 return (
                   <button
                     key={preset.key}
                     type="button"
                     className={`home-focus-preset-btn ${isActive ? 'is-active' : ''}`}
-                    onClick={() => handleSelectPreset(preset)}
+                    onClick={() => timer.selectPreset(preset.key)}
                     aria-pressed={isActive}
                   >
                     <span className="d-block tabular-nums">{preset.minutes} min</span>
@@ -587,17 +459,52 @@ function HomeFocusAnalytics({
               })}
             </div>
 
-            {/* Jauge demi-anneau Bklit SVG */}
-            <FocusHalfRingGauge
-              remainingSec={remainingSec}
-              totalSec={totalSec}
-              status={timerStatus}
-            />
-
-            {/* Live region accessible pour les annonces du chrono */}
-            <div className="visually-hidden" role="status" aria-live="polite">
-              {timerAnnouncement}
+            {/* Réglage de la durée du mode sélectionné : − / + (bornes et pas dans FOCUS_PRESETS) */}
+            <div className="home-focus-duration" role="group" aria-label="Durée du mode sélectionné">
+              <span className="home-focus-duration-label">Durée</span>
+              <button
+                type="button"
+                className="home-focus-duration-btn"
+                onClick={() => timer.adjustDuration(-1)}
+                disabled={!canAdjustDuration || activePreset.minutes <= activePreset.min}
+                aria-label="Diminuer la durée"
+                title="Diminuer la durée"
+              >
+                <i className="bi bi-dash-lg" aria-hidden="true"></i>
+              </button>
+              <span className="home-focus-duration-value tabular-nums" aria-live="polite">
+                {activePreset.minutes} min
+              </span>
+              <button
+                type="button"
+                className="home-focus-duration-btn"
+                onClick={() => timer.adjustDuration(1)}
+                disabled={!canAdjustDuration || activePreset.minutes >= activePreset.max}
+                aria-label="Augmenter la durée"
+                title="Augmenter la durée"
+              >
+                <i className="bi bi-plus-lg" aria-hidden="true"></i>
+              </button>
+              {activePreset.minutes !== DEFAULT_FOCUS_DURATIONS[activePreset.key] && (
+                <button
+                  type="button"
+                  className="home-focus-duration-reset"
+                  onClick={timer.resetDuration}
+                  disabled={!canAdjustDuration}
+                >
+                  Par défaut
+                </button>
+              )}
+              {!canAdjustDuration && (
+                <span className="home-focus-duration-hint">Réinitialise le minuteur pour changer la durée.</span>
+              )}
             </div>
+
+            {/* Jauge demi-anneau Bklit SVG */}
+            {/* La jauge calcule elle-même le décompte : seule elle se réaffiche chaque seconde */}
+            <FocusHalfRingGauge timer={timer} totalSec={totalSec} soundEnabled={soundEnabled} />
+
+            {/* Les annonces du chrono (lecteurs d'écran) sont faites par FocusIsland, sur toutes les pages */}
 
             {/* Boutons de contrôle */}
             <div className="home-focus-controls">
@@ -623,7 +530,7 @@ function HomeFocusAnalytics({
               <button
                 type="button"
                 className="btn-glass"
-                onClick={handleResetTimer}
+                onClick={timer.reset}
                 aria-label="Réinitialiser le minuteur"
               >
                 <i className="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
@@ -633,7 +540,7 @@ function HomeFocusAnalytics({
               <button
                 type="button"
                 className="btn-glass"
-                onClick={handleValidateSessionNow}
+                onClick={() => timer.validateNow(selectedTask)}
                 title="Enregistrer immédiatement cette session dans ton suivi Focus"
               >
                 <i className="bi bi-check2-circle" aria-hidden="true"></i>
@@ -796,7 +703,7 @@ function HomeFocusAnalytics({
                   <div className="min-w-0 flex-grow-1">
                     <div className="eyebrow text-accent">Action recommandée</div>
                     <div className="small fw-semibold text-truncate" title={overdueTask.title}>
-                      Lancer 25 min sur « {overdueTask.title} »
+                      Lancer {focusMinutes} min sur « {overdueTask.title} »
                     </div>
                   </div>
                   <button
@@ -805,7 +712,7 @@ function HomeFocusAnalytics({
                     onClick={() => handleLaunchFocusOnTask(overdueTask)}
                   >
                     <i className="bi bi-play-fill" aria-hidden="true"></i>
-                    <span>Démarrer 25 min</span>
+                    <span>Démarrer {focusMinutes} min</span>
                   </button>
                 </>
               ) : weakestAxis && weakestAxis.score < 35 ? (

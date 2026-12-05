@@ -2,13 +2,14 @@ import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useId, useState } from 'react'
 import { useLanguage } from '../i18n/languageCore.js'
 import { translateText } from '../i18n/translations.js'
+import { EMPTY_LIST } from '../utils/constants.js'
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 
 // Mini-quiz interactif d'auto-évaluation pour un sujet de cours
 // Props : questions, subjectTitle, bestScore, bestTotal, onQuizComplete
 function SubjectMiniQuiz({
-  questions = [],
+  questions = EMPTY_LIST,
   subjectTitle = '',
   bestScore = 0,
   bestTotal = 0,

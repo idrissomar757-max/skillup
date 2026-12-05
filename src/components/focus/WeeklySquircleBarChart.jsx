@@ -1,6 +1,7 @@
 // Graphique en barres des échéances sur 7 jours
 import { useId } from 'react'
 import { MAX_SQUIRCLE_BLOCKS, handleSvgKeyDown } from './focusUtils.js'
+import { EMPTY_LIST } from '../../utils/constants.js'
 
 // Calcule la pile de blocs Squircle (max 6) pour une journée d'échéances
 function buildSquircleBlocks(dayItem) {
@@ -42,7 +43,7 @@ function buildSquircleBlocks(dayItem) {
 }
 
 // Graphique Bklit Squircle Ring Bars sur 7 jours (Onglet 1 — sous-vue Échéances)
-function WeeklySquircleBarChart({ days = [], activeIndex = 0, onSelectDay }) {
+function WeeklySquircleBarChart({ days = EMPTY_LIST, activeIndex = 0, onSelectDay }) {
   const rawUid = useId().replace(/:/g, '')
   const hatchId = `bklit-hatch-${rawUid}`
 

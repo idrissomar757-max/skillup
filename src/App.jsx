@@ -1,12 +1,15 @@
 import { withLocalization } from './i18n/withLocalization.jsx'
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar.jsx'
 import AnimatedBackground from './components/AnimatedBackground.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Spinner from './components/Spinner.jsx'
+import EmptyState from './components/EmptyState.jsx'
+import FocusIsland from './components/focus/FocusIsland.jsx'
 import Home from './pages/Home.jsx'
 import useLocalStorage from './hooks/useLocalStorage.js'
+import useFocusTimer from './hooks/useFocusTimer.js'
 import { STORAGE_KEYS, TASK_STATUS } from './utils/constants.js'
 import { normalizeWorkId, sanitizeFavoris, sanitizeTaches } from './utils/helpers.js'
 
@@ -77,6 +80,10 @@ function App() {
 
   // Persistance des tâches de révision dans le localStorage avec validation de schéma (Module 3, 7.3)
   const [taches, setTaches] = useLocalStorage(STORAGE_KEYS.TACHES, EMPTY_TACHES, sanitizeTaches)
+
+  // Minuteur Focus : hook appelé ici, résultat passé en props à Home et à FocusIsland.
+  // Il vit au niveau d'App, donc changer de page n'arrête pas le décompte.
+  const focusTimer = useFocusTimer()
 
   // Alerte discrète en cas de saturation ou blocage du localStorage (QuotaExceededError)
   const [storageWarning, setStorageWarning] = useState('')
@@ -267,6 +274,9 @@ function App() {
           {/* Navbar persistante : pilule flottante + barre d'onglets mobile (< 576 px) */}
           <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
+          {/* Pastille Focus visible sur les autres pages pendant une session */}
+          <FocusIsland timer={focusTimer} />
+
           <main className="container py-4 main-container">
             {storageWarning && (
               <div className="storage-warning-banner mb-3" role="alert">
@@ -302,6 +312,7 @@ function App() {
                         onToggleStatus={toggleTaskStatus}
                         isFavorite={isFavorite}
                         onToggleFavorite={toggleFavorite}
+                        focusTimer={focusTimer}
                       />
                     }
                   />
@@ -344,6 +355,22 @@ function App() {
                   <Route
                     path="/assistant"
                     element={<Assistant favoris={favoris} taches={taches} />}
+                  />
+                  {/* Filet de sécurité du routeur : une adresse inconnue n'affiche plus une page vide */}
+                  <Route
+                    path="*"
+                    element={
+                      <EmptyState
+                        icon="bi-signpost-split"
+                        title="Page introuvable"
+                        message="Cette adresse ne correspond à aucune page de SkillUp."
+                      >
+                        <Link to="/" className="btn-snow">
+                          <i className="bi bi-house" aria-hidden="true"></i>
+                          <span>Retour à l'accueil</span>
+                        </Link>
+                      </EmptyState>
+                    }
                   />
                 </Routes>
               </Suspense>

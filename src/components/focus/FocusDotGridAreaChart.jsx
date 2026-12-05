@@ -1,6 +1,7 @@
 // Courbe de l'activité Focus sur 7 jours
 import { useId } from 'react'
 import { handleSvgKeyDown } from './focusUtils.js'
+import { EMPTY_LIST } from '../../utils/constants.js'
 
 // Construit un chemin SVG fluide monotone entre des points [x, y] sans jamais passer sous la ligne de base
 function buildSmoothCurvePath(points) {
@@ -21,7 +22,7 @@ function buildSmoothCurvePath(points) {
 }
 
 // Graphique Bklit Courbe Dot-Grid avec masque fondu 4 bords sur 7 jours (Onglet 1 — sous-vue Activité Focus)
-function FocusDotGridAreaChart({ series = [], activeIndex = 6, onSelectDay }) {
+function FocusDotGridAreaChart({ series = EMPTY_LIST, activeIndex = 6, onSelectDay }) {
   const rawUid = useId().replace(/:/g, '')
   const dotsId = `bklit-dots-${rawUid}`
   const fadeMaskHId = `bklit-fade-mask-h-${rawUid}`

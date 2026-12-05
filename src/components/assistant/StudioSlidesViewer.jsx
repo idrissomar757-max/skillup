@@ -1,5 +1,6 @@
 import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
+import { toUniqueTextList } from '../../utils/textList.js'
 
 // Visionneuse interactive de Slide Deck (diapositives pédagogiques) dans le Studio SkillUp
 function StudioSlidesViewer({ artifact, onExport }) {
@@ -9,9 +10,8 @@ function StudioSlidesViewer({ artifact, onExport }) {
       uid: slide.id || `slide-${pos}-${slide.title.slice(0, 12)}`,
       title: slide.title,
       subtitle: typeof slide.subtitle === 'string' ? slide.subtitle : '',
-      bullets: Array.isArray(slide.bullets)
-        ? slide.bullets.filter((bullet) => typeof bullet === 'string' && bullet.trim())
-        : [],
+      // Textes uniques : chaque puce sert de key
+      bullets: toUniqueTextList(slide.bullets),
       note: typeof slide.note === 'string' ? slide.note : '',
     }))
 
@@ -104,8 +104,8 @@ function StudioSlidesViewer({ artifact, onExport }) {
 
             {currentSlide.bullets.length > 0 && (
               <ul className="studio-slide-bullets mb-0">
-                {currentSlide.bullets.map((bulletText, bulletPos) => (
-                  <li key={`${currentSlide.uid}-b-${bulletPos}-${bulletText.slice(0, 10)}`}>
+                {currentSlide.bullets.map((bulletText) => (
+                  <li key={bulletText}>
                     {bulletText}
                   </li>
                 ))}

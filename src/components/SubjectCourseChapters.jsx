@@ -2,13 +2,15 @@ import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useLanguage } from '../i18n/languageCore.js'
 import { translateText } from '../i18n/translations.js'
+import { toUniqueTextList } from '../utils/textList.js'
+import { EMPTY_LIST } from '../utils/constants.js'
 
 // Lecteur interactif des chapitres structurés d'un cours de sujet
 // Props : chapters, subjectTitle, completedChapterIds, onToggleChapterComplete
 function SubjectCourseChapters({
-  chapters = [],
+  chapters = EMPTY_LIST,
   subjectTitle = '',
-  completedChapterIds = [],
+  completedChapterIds = EMPTY_LIST,
   onToggleChapterComplete,
 }) {
   const { language } = useLanguage()
@@ -133,9 +135,8 @@ function SubjectCourseChapters({
     activeChapter.exampleType === 'code'
       ? activeChapter.exampleLanguage || 'code'
       : 'Cas pratique'
-  const keyPoints = Array.isArray(activeChapter.keyPoints)
-    ? activeChapter.keyPoints.filter((pt) => typeof pt === 'string' && pt.trim())
-    : []
+  // Textes uniques : chaque point clé sert de key
+  const keyPoints = toUniqueTextList(activeChapter.keyPoints)
 
   return (
     <section
@@ -328,11 +329,16 @@ function SubjectCourseChapters({
                 </div>
 
                 {activeChapter.exampleType === 'code' ? (
-                  <pre className="subject-course-code" dir="ltr">
+                  <pre className="subject-course-code" dir="ltr" translate="no">
                     <code>{activeChapter.exampleContent}</code>
                   </pre>
                 ) : (
-                  <div className="subject-course-case">{activeChapter.exampleContent}</div>
+                  <div className="subject-course-case" translate="no">
+                    {String(activeChapter.exampleContent)
+                      .split('\n')
+                      .map((line) => translateText(line, language))
+                      .join('\n')}
+                  </div>
                 )}
               </div>
 
@@ -350,8 +356,8 @@ function SubjectCourseChapters({
             <div>
               <div className="eyebrow mb-2">Points clés à retenir</div>
               <ul className="subject-course-keypoints">
-                {keyPoints.map((point, pointPos) => (
-                  <li key={`${activeChapter.id}-pt-${pointPos}`} className="subject-course-keypoint">
+                {keyPoints.map((point) => (
+                  <li key={point} className="subject-course-keypoint">
                     {point}
                   </li>
                 ))}

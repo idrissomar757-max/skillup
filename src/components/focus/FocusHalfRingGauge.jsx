@@ -1,9 +1,10 @@
 // Jauge demi-anneau du minuteur Focus (Pomodoro / Deep Work)
-import { useId } from 'react'
-import { GAUGE_TICK_DEGREES, formatCountdown } from './focusUtils.js'
+import { useEffect, useId } from 'react'
+import { GAUGE_TICK_DEGREES, formatCountdown, playClockTick } from './focusUtils.js'
+import useFocusCountdown from '../../hooks/useFocusCountdown.js'
 
 // Jauge demi-anneau Bklit SVG 180° pour le minuteur Pomodoro / Deep Work
-function FocusHalfRingGauge({ remainingSec, totalSec, status }) {
+function HalfRingGauge({ remainingSec, totalSec, status }) {
   const rawUid = useId().replace(/:/g, '')
   const gradId = `focus-ring-grad-${rawUid}`
 
@@ -109,6 +110,23 @@ function FocusHalfRingGauge({ remainingSec, totalSec, status }) {
       </div>
     </div>
   )
+}
+
+// Jauge reliée au minuteur : elle calcule elle-même le décompte (useFocusCountdown), donc
+// seule la jauge se réaffiche chaque seconde, pas tout le bloc Focus ni la page.
+// Elle joue aussi le tic-tac : la jauge n'existe que sur l'accueil, donc le tic-tac aussi.
+function FocusHalfRingGauge({ timer, totalSec, soundEnabled }) {
+  const remainingSec = useFocusCountdown(timer)
+  const status = timer.timerStatus
+
+  // Un tic-tac par nouvelle seconde, si le son est activé (bouton haut-parleur)
+  useEffect(() => {
+    if (soundEnabled && status === 'running' && remainingSec > 0) {
+      playClockTick(remainingSec % 2 === 0)
+    }
+  }, [remainingSec, soundEnabled, status])
+
+  return <HalfRingGauge remainingSec={remainingSec} totalSec={totalSec} status={status} />
 }
 
 export default FocusHalfRingGauge

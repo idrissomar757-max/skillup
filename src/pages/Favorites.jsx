@@ -5,10 +5,11 @@ import ResourceCard from '../components/ResourceCard.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import PlanRevisionButton from '../components/PlanRevisionButton.jsx'
 import UndoToast from '../components/UndoToast.jsx'
+import { EMPTY_LIST } from '../utils/constants.js'
 
 // Page des ressources favorites (Module 2, réutilise ResourceCard, grille 1/2/3/4 colonnes §9.5)
 // Props : favoris (tableau des ressources favorites), isFavorite, onToggleFavorite, onRestoreFavorite
-function Favorites({ favoris = [], isFavorite, onToggleFavorite, onRestoreFavorite }) {
+function Favorites({ favoris = EMPTY_LIST, isFavorite, onToggleFavorite, onRestoreFavorite }) {
   const [announcement, setAnnouncement] = useState('')
   // Dernier favori retiré, gardé quelques secondes pour le bouton « Annuler »
   const [lastRemoved, setLastRemoved] = useState(null)
@@ -115,7 +116,7 @@ function Favorites({ favoris = [], isFavorite, onToggleFavorite, onRestoreFavori
           <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xxl-4 g-4 mb-4">
             {validFavoris.map((resource, index) => (
               <div
-                className="col"
+                className="col favorites-card-col"
                 key={resource.id}
                 ref={(node) => {
                   if (node) {
@@ -129,6 +130,7 @@ function Favorites({ favoris = [], isFavorite, onToggleFavorite, onRestoreFavori
                   resource={resource}
                   isFavorite={isFavorite ? isFavorite(resource.id) : true}
                   onToggleFavorite={(item) => handleToggleFavorite(item, index)}
+                  showSubjects={false}
                 />
                 {/* F1 : crée une tâche de révision pré-remplie pour cet ouvrage */}
                 <PlanRevisionButton resource={resource} className="w-100 mt-2" />

@@ -4,6 +4,9 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/no-array-index-key": "error",
+    "react/no-object-type-as-default-prop": "warn",
+    "react/jsx-no-constructed-context-values": "warn"
   }
 }

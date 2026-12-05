@@ -1,5 +1,6 @@
 // Radar des compétences à 6 axes
 import { RADAR_RINGS, handleSvgKeyDown } from './focusUtils.js'
+import { EMPTY_LIST } from '../../utils/constants.js'
 
 // Calcule les coordonnées polaires d'un axe du Radar 6 branches (sommet en haut à -90°)
 function getRadarCoords(cx, cy, maxRadius, axisIndex, totalAxes, ratio) {
@@ -11,7 +12,7 @@ function getRadarCoords(cx, cy, maxRadius, axisIndex, totalAxes, ratio) {
 }
 
 // Graphique Radar Compétences SVG 6 axes interactif (Onglet 2)
-function CompetencyRadarChart({ axes = [], selectedKey, onSelectAxis }) {
+function CompetencyRadarChart({ axes = EMPTY_LIST, selectedKey, onSelectAxis }) {
   const cx = 130
   const cy = 120
   const maxRadius = 78

@@ -2,6 +2,7 @@ import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useId, useState } from 'react'
 import { useLanguage } from '../i18n/languageCore.js'
 import { translateText } from '../i18n/translations.js'
+import { toUniqueTextList } from '../utils/textList.js'
 
 // Fiche mémo synthétique : règle d'or, repères essentiels et checklist interactive de révision
 // Props : memoCard ({ title, goldenRule, items, checklist }), subjectTitle
@@ -15,9 +16,8 @@ function SubjectMemoCard({ memoCard = null, subjectTitle = '' }) {
   }
 
   const items = Array.isArray(memoCard.items) ? memoCard.items.filter((it) => it && it.id) : []
-  const checklist = Array.isArray(memoCard.checklist)
-    ? memoCard.checklist.filter((item) => typeof item === 'string' && item.trim())
-    : []
+  // Textes uniques : chaque élément sert de key (et de clé dans checkedItems)
+  const checklist = toUniqueTextList(memoCard.checklist)
 
   if (!memoCard.goldenRule && items.length === 0 && checklist.length === 0) {
     return null
@@ -83,10 +83,10 @@ function SubjectMemoCard({ memoCard = null, subjectTitle = '' }) {
         <div>
           <div className="eyebrow mb-2">Checklist de révision</div>
           <ul className="subject-memo-checklist">
-            {checklist.map((entry, idx) => {
+            {checklist.map((entry) => {
               const isChecked = Boolean(checkedItems[entry])
               return (
-                <li key={`${entry}-${idx}`}>
+                <li key={entry}>
                   <label
                     className={`subject-memo-check-item ${isChecked ? 'is-checked' : ''}`}
                   >

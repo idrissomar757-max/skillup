@@ -10,11 +10,19 @@ import ErrorBoundary from '../components/ErrorBoundary.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import {
+  classifyOpenLibraryError,
   getOpenLibraryErrorMessage,
+  getOpenLibraryErrorTitle,
+  getSavedSearch,
+  isOpenLibraryLikelyDown,
+  isOutageSimulated,
   SEARCH_SORTS,
   searchResources,
+  getSearchTotal,
+  hasMoreSearchPages,
 } from '../services/openLibraryService.js'
 import { DOMAINS } from '../utils/constants.js'
+import { searchOfflineCatalog } from '../data/offlineCatalog.js'
 import { normalizeResource } from '../utils/helpers.js'
 import { useLanguage } from '../i18n/languageCore.js'
 import { translateText } from '../i18n/translations.js'
@@ -23,6 +31,13 @@ const SubjectDetailView = lazy(() => import('../components/SubjectDetailView.jsx
 
 // F2 : nombre de résultats par page et options de tri du catalogue (valeur '' = pertinence)
 const PAGE_SIZE = 20
+// Après 4 s sans réponse, le spinner indique qu'Open Library est lent.
+// Après 8 s (la requête expire à 10 s), le catalogue de secours s'affiche en attendant.
+// Une réponse lente mais réussie ne fait donc pas « sauter » la page (R-04).
+const SLOW_NOTICE_MS = 4000
+const SLOW_FALLBACK_MS = 8000
+// Pendant une panne, Open Library est revérifié à cet intervalle (seulement si l'onglet est visible)
+const AUTO_RECHECK_MS = 60000
 const SORT_OPTIONS = [
   { value: '', label: 'Pertinence' },
   { value: 'new', label: 'Plus récents' },
@@ -45,24 +60,42 @@ function mergeUniqueResources(existing, docs, domaine) {
   return [...existing, ...added]
 }
 
-function formatResultsSummarySuffix(count, query, domainLabel, language) {
-  const translatedDomain = domainLabel ? translateText(domainLabel, language) : ''
+// R-05 : « 20 sur 1 234 résultats » quand Open Library donne un total plus grand que la liste affichée
+// Mot-clé entre guillemets selon la langue (mêmes guillemets que le compteur de résultats)
+function quoteQuery(query, language) {
   if (language === 'en') {
-    const noun = count === 1 ? 'result' : 'results'
-    const queryPart = query ? ` for “${query}”` : ''
-    const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
-    return ` ${noun}${queryPart}${domainPart}`
+    return `“${query}”`
   }
   if (language === 'ar') {
-    const noun = count >= 3 && count <= 10 ? 'نتائج' : 'نتيجة'
-    const queryPart = query ? ` لـ «${query}»` : ''
-    const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
-    return ` ${noun}${queryPart}${domainPart}`
+    return `«${query}»`
   }
-  const noun = count > 1 ? 'résultats' : 'résultat'
-  const queryPart = query ? ` pour « ${query} »` : ''
+  return `« ${query} »`
+}
+
+function formatResultsSummarySuffix(count, query, domainLabel, language, total = null) {
+  const translatedDomain = domainLabel ? translateText(domainLabel, language) : ''
+  const hasTotal = Number.isSafeInteger(total) && total > count
+  const nounCount = hasTotal ? total : count
+  const totalText = hasTotal ? total.toLocaleString(language === 'fr' ? 'fr-FR' : 'en-US') : ''
+  if (language === 'en') {
+    const noun = nounCount === 1 ? 'result' : 'results'
+    const totalPart = hasTotal ? ` of ${totalText}` : ''
+    const queryPart = query ? ` for ${quoteQuery(query, language)}` : ''
+    const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
+    return `${totalPart} ${noun}${queryPart}${domainPart}`
+  }
+  if (language === 'ar') {
+    const noun = nounCount >= 3 && nounCount <= 10 ? 'نتائج' : 'نتيجة'
+    const totalPart = hasTotal ? ` من ${totalText}` : ''
+    const queryPart = query ? ` لـ ${quoteQuery(query, language)}` : ''
+    const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
+    return `${totalPart} ${noun}${queryPart}${domainPart}`
+  }
+  const noun = nounCount > 1 ? 'résultats' : 'résultat'
+  const totalPart = hasTotal ? ` sur ${totalText}` : ''
+  const queryPart = query ? ` pour ${quoteQuery(query, language)}` : ''
   const domainPart = translatedDomain ? ` · ${translatedDomain}` : ''
-  return ` ${noun}${queryPart}${domainPart}`
+  return `${totalPart} ${noun}${queryPart}${domainPart}`
 }
 
 function ResourcesCatalog({
@@ -82,13 +115,23 @@ function ResourcesCatalog({
   const [draftState, setDraftState] = useState({ base: motCleSoumis, text: motCleSoumis })
   const [resources, setResources] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [isSlowLoading, setIsSlowLoading] = useState(false)
+  // Erreur affichée : { title, message } choisis selon la cause (délai, 429, requête refusée, panne)
   const [error, setError] = useState(null)
+  // Catalogue de secours affiché : '' (non), 'slow' (Open Library tarde) ou 'down' (Open Library en panne)
+  const [offlineNotice, setOfflineNotice] = useState('')
+  // Vrai tant que la requête Open Library continue en arrière-plan derrière le catalogue de secours
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  // Origine des résultats de secours : 'saved' (visite précédente) ou 'catalog' (catalogue intégré)
+  const [fallbackSource, setFallbackSource] = useState('catalog')
   const [settledKey, setSettledKey] = useState('')
   const [retryCount, setRetryCount] = useState(0)
   const retriedForKeyRef = useRef('')
   // F2 : pagination « Charger plus »
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
+  // R-05 : total annoncé par Open Library (null si inconnu, par exemple avec le catalogue de secours)
+  const [total, setTotal] = useState(null)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState('')
   const loadMoreControllerRef = useRef(null)
@@ -174,9 +217,18 @@ function ResourcesCatalog({
       if (controller.signal.aborted) {
         return
       }
+      const knownTotal = getSearchTotal({ query: motCleSoumis, subject: domaine, sort: tri })
       setResources((prev) => mergeUniqueResources(prev, docs, domaine))
       setPage(nextPage)
-      setHasMore(nextPage < 50 && docs.length >= PAGE_SIZE)
+      setTotal(knownTotal)
+      setHasMore(
+        hasMoreSearchPages({
+          page: nextPage,
+          pageSize: PAGE_SIZE,
+          lastPageCount: docs.length,
+          total: knownTotal,
+        }),
+      )
     } catch (err) {
       if (controller.signal.aborted || axios.isCancel(err)) {
         return
@@ -196,13 +248,66 @@ function ResourcesCatalog({
     // Une nouvelle recherche annule un « Charger plus » en cours
     loadMoreControllerRef.current?.abort()
 
+    // Résultats de secours : d'abord ceux enregistrés lors d'une visite précédente,
+    // sinon les ouvrages du catalogue intégré qui correspondent (vide si aucun)
+    const savedDocs = getSavedSearch({
+      query: motCleSoumis,
+      subject: domaine,
+      sort: tri,
+      limit: PAGE_SIZE,
+    })
+    const fallbackDocs =
+      savedDocs || searchOfflineCatalog({ query: motCleSoumis, subject: domaine, sort: tri })
+    let slowTimerId = null
+    let slowNoticeTimerId = null
+
+    function stopSlowTimers() {
+      window.clearTimeout(slowTimerId)
+      window.clearTimeout(slowNoticeTimerId)
+      setIsSlowLoading(false)
+    }
+
+    // Affiche les résultats de secours ; renvoie false s'il n'y a rien pour cette recherche
+    function showFallback(mode) {
+      if (controller.signal.aborted || fallbackDocs.length === 0) {
+        return false
+      }
+      setResources(mergeUniqueResources([], fallbackDocs, domaine))
+      setFallbackSource(savedDocs ? 'saved' : 'catalog')
+      setOfflineNotice(mode)
+      setHasMore(false)
+      setTotal(null)
+      setError(null)
+      setSettledKey(currentKey)
+      setIsLoading(false)
+      return true
+    }
+
     async function chargerRessources() {
       setIsLoading(true)
+      setIsSlowLoading(false)
       setError(null)
+      setOfflineNotice('')
+      setIsRefreshing(false)
       setPage(1)
       setHasMore(false)
+      setTotal(null)
       setIsLoadingMore(false)
       setLoadMoreError('')
+
+      // Panne connue : résultats de secours tout de suite, sans attendre l'expiration de la requête.
+      // Sinon, ils n'apparaissent que si Open Library tarde à répondre.
+      if (isOpenLibraryLikelyDown() && showFallback('down')) {
+        setIsRefreshing(true)
+      } else {
+        slowNoticeTimerId = window.setTimeout(() => setIsSlowLoading(true), SLOW_NOTICE_MS)
+        slowTimerId = window.setTimeout(() => {
+          if (showFallback('slow')) {
+            setIsRefreshing(true)
+          }
+        }, SLOW_FALLBACK_MS)
+      }
+
       try {
         const docs = await searchResources({
           query: motCleSoumis,
@@ -215,10 +320,22 @@ function ResourcesCatalog({
         if (controller.signal.aborted) {
           return
         }
+        stopSlowTimers()
         retriedForKeyRef.current = ''
         // Filtrage des clés vides / non-/works/ et dédoublonnage pour garantir une key React unique
+        const knownTotal = getSearchTotal({ query: motCleSoumis, subject: domaine, sort: tri })
         setResources(mergeUniqueResources([], docs, domaine))
-        setHasMore(docs.length >= PAGE_SIZE)
+        setTotal(knownTotal)
+        setHasMore(
+          hasMoreSearchPages({
+            page: 1,
+            pageSize: PAGE_SIZE,
+            lastPageCount: docs.length,
+            total: knownTotal,
+          }),
+        )
+        setOfflineNotice('')
+        setIsRefreshing(false)
         setSettledKey(currentKey)
         setIsLoading(false)
       } catch (err) {
@@ -226,10 +343,21 @@ function ResourcesCatalog({
         if (controller.signal.aborted || axios.isCancel(err)) {
           return
         }
-        setResources([])
-        setError(getOpenLibraryErrorMessage(err, 'catalog'))
-        setSettledKey(currentKey)
-        setIsLoading(false)
+        stopSlowTimers()
+        setIsRefreshing(false)
+        // Panne d'Open Library : on garde ou affiche les ouvrages de secours qui correspondent
+        if (!showFallback('down')) {
+          setResources([])
+          setOfflineNotice('')
+          setError({
+            // 'client' : Open Library refuse la recherche elle-même (400…499), la renvoyer échoue encore
+            kind: classifyOpenLibraryError(err),
+            title: getOpenLibraryErrorTitle(err),
+            message: getOpenLibraryErrorMessage(err, 'catalog'),
+          })
+          setSettledKey(currentKey)
+          setIsLoading(false)
+        }
       }
     }
 
@@ -238,9 +366,24 @@ function ResourcesCatalog({
     // Nettoyage : annule la requête précédente
     return () => {
       controller.abort()
+      window.clearTimeout(slowTimerId)
+      window.clearTimeout(slowNoticeTimerId)
       loadMoreControllerRef.current?.abort()
     }
   }, [motCleSoumis, domaine, tri, retryCount])
+
+  // Panne : nouvelle tentative automatique ; la page se met à jour seule dès qu'Open Library répond
+  useEffect(() => {
+    if (offlineNotice !== 'down' || isRefreshing) {
+      return undefined
+    }
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setRetryCount((count) => count + 1)
+      }
+    }, AUTO_RECHECK_MS)
+    return () => window.clearInterval(intervalId)
+  }, [offlineNotice, isRefreshing])
 
   const activeDomainLabel =
     DOMAINS.find((d) => d.value === domaine)?.label || 'Tous les domaines'
@@ -252,6 +395,7 @@ function ResourcesCatalog({
     motCleSoumis,
     domaine ? activeDomainLabel : '',
     language,
+    total,
   )
 
   let statusAnnouncement = ''
@@ -264,18 +408,32 @@ function ResourcesCatalog({
 
   let contenu
   if (showLoading) {
-    contenu = <Spinner message="Chargement des ressources…" />
+    contenu = (
+      <Spinner
+        message={isSlowLoading ? 'Open Library met du temps à répondre…' : 'Chargement des ressources…'}
+      />
+    )
   } else if (error) {
+    // Recherche refusée par Open Library : la renvoyer telle quelle échouerait encore.
+    // On propose donc de repartir d'une recherche vide (les filtres sont cachés dans cet état).
+    const canResetSearch = error.kind === 'client' && Boolean(hasActiveFilters || tri)
     contenu = (
       <ErrorMessage
         variant="card"
-        title="Open Library ne répond pas"
-        message={error}
+        title={error.title}
+        message={error.message}
       >
-        <button type="button" className="btn-glass" onClick={handleRetry}>
-          <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
-          <span>Réessayer</span>
-        </button>
+        {canResetSearch ? (
+          <button type="button" className="btn-glass" onClick={handleResetAll}>
+            <i className="bi bi-x-circle" aria-hidden="true"></i>
+            <span>Réinitialiser la recherche</span>
+          </button>
+        ) : (
+          <button type="button" className="btn-glass" onClick={handleRetry}>
+            <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span>Réessayer</span>
+          </button>
+        )}
       </ErrorMessage>
     )
   } else if (resources.length === 0) {
@@ -297,6 +455,50 @@ function ResourcesCatalog({
     // Grille responsive 1 / 2 / 3 / 4 colonnes (section 9.5)
     contenu = (
       <>
+        {offlineNotice && (
+          <div className="resources-offline-notice glass mb-3" role="status">
+            <i className="bi bi-wifi-off" aria-hidden="true"></i>
+            <div className="flex-grow-1">
+              {offlineNotice === 'slow' ? (
+                <>
+                  <p className="fw-semibold mb-1">Open Library met du temps à répondre</p>
+                  <p className="small text-muted-skillup mb-0">
+                    {fallbackSource === 'saved'
+                      ? 'En attendant, voici les résultats enregistrés lors d’une visite précédente. Ceux d’Open Library les remplaceront dès qu’ils arrivent.'
+                      : 'En attendant, voici des ouvrages de référence enregistrés dans SkillUp. Les résultats d’Open Library les remplaceront dès qu’ils arrivent.'}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="fw-semibold mb-1">
+                Open Library ne répond pas
+                {isOutageSimulated() && (
+                  <span className="resources-simulated-badge">Panne simulée (démo)</span>
+                )}
+              </p>
+                  <p className="small text-muted-skillup mb-0">
+                    {fallbackSource === 'saved'
+                      ? 'Voici les résultats enregistrés lors d’une visite précédente. La page se mettra à jour toute seule quand Open Library répondra.'
+                      : 'En attendant, voici des ouvrages de référence enregistrés dans SkillUp. La page se mettra à jour toute seule quand Open Library répondra.'}
+                  </p>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              className="btn-glass flex-shrink-0"
+              onClick={handleRetry}
+              disabled={isRefreshing}
+              aria-busy={isRefreshing}
+            >
+              <i
+                className={`bi ${isRefreshing ? 'bi-hourglass-split' : 'bi-arrow-clockwise'}`}
+                aria-hidden="true"
+              ></i>
+              <span>{isRefreshing ? 'Nouvelle tentative…' : 'Réessayer'}</span>
+            </button>
+          </div>
+        )}
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
           <span className="text-muted-skillup small tabular-nums">
             <strong className="text-white">{resources.length}</strong>
@@ -328,7 +530,7 @@ function ResourcesCatalog({
                   onClick={handleClearSearch}
                   aria-label={`Retirer le mot-clé ${motCleSoumis}`}
                 >
-                  <span translate="no">« {motCleSoumis} »</span>
+                  <span translate="no">{quoteQuery(motCleSoumis, language)}</span>
                   <i className="bi bi-x" aria-hidden="true"></i>
                 </button>
               )}
@@ -336,7 +538,8 @@ function ResourcesCatalog({
                 <button
                   type="button"
                   className="resource-active-chip"
-                  onClick={() => updateUrlFilters(motCle, '')}
+                  // Mot-clé déjà validé : un texte tapé mais pas encore envoyé ne part pas en recherche
+                  onClick={() => updateUrlFilters(motCleSoumis, '')}
                   aria-label={`Retirer le filtre ${activeDomainLabel}`}
                 >
                   <span>{activeDomainLabel}</span>

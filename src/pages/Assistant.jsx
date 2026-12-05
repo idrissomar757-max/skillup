@@ -11,7 +11,7 @@ import {
   generateStudioArtifact,
   getAIErrorMessage,
 } from '../services/aiService.js'
-import { ASSISTANT_TAGS, STORAGE_KEYS, STUDIO_FORMATS } from '../utils/constants.js'
+import { EMPTY_LIST, ASSISTANT_TAGS, STORAGE_KEYS, STUDIO_FORMATS } from '../utils/constants.js'
 import {
   sanitizeConversations,
   sanitizeEnabledTools,
@@ -28,13 +28,13 @@ import {
 import AssistantComposer from '../components/assistant/AssistantComposer.jsx'
 import AssistantThread from '../components/assistant/AssistantThread.jsx'
 
-// Valeur initiale stable (même référence à chaque rendu) pour les listes du localStorage
-const EMPTY_LIST = []
-
 const MAX_ATTACHMENT_BYTES = 50 * 1024 // 50 Ko maximum pour un fichier texte/code
 
+// Langue de la dictée vocale pour chaque langue de l'interface
+const SPEECH_LANGUAGES = { fr: 'fr-FR', en: 'en-US', ar: 'ar-TN' }
+
 // Page Assistant IA : barre latérale autonome + espace conversationnel + Studio pédagogique
-function Assistant({ favoris = [], taches = [] }) {
+function Assistant({ favoris = EMPTY_LIST, taches = EMPTY_LIST }) {
   const { language } = useLanguage()
   const location = useLocation()
   // Données validées à la lecture : une valeur corrompue est ignorée au lieu de faire planter la page
@@ -385,7 +385,8 @@ function Assistant({ favoris = [], taches = [] }) {
 
     try {
       const recognition = new SpeechRecognitionAPI()
-      recognition.lang = 'fr-FR'
+      // Langue de dictée = langue de l'interface (fr-FR par défaut)
+      recognition.lang = SPEECH_LANGUAGES[language] || 'fr-FR'
       recognition.interimResults = false
       recognition.continuous = false
 

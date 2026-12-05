@@ -1,6 +1,6 @@
 import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
-import { STUDIO_FORMATS } from '../../utils/constants.js'
+import { EMPTY_LIST, STUDIO_FORMATS } from '../../utils/constants.js'
 import ErrorMessage from '../ErrorMessage.jsx'
 import AssistantThinkingLoader from './AssistantThinkingLoader.jsx'
 import StudioTextViewer from './StudioTextViewer.jsx'
@@ -19,7 +19,7 @@ function StudioPanel({
   isExpanded,
   onClose,
   onToggleExpand,
-  artifacts = [],
+  artifacts = EMPTY_LIST,
   activeArtifactId,
   onSelectArtifact,
   onDeleteArtifact,

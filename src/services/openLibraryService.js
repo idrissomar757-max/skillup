@@ -18,6 +18,107 @@ const SUBJECT_TOTAL_BUDGET_MS = 12000
 const memoryCache = new Map()
 const inFlightRequests = new Map()
 
+// Mémoire d'une panne récente d'Open Library (réseau coupé, délai dépassé, erreur 5xx).
+// Pendant OUTAGE_MEMORY_MS, les pages affichent tout de suite le catalogue de secours au lieu
+// d'attendre 10 secondes à chaque recherche ; la vraie requête part quand même en arrière-plan.
+// Gardée aussi en sessionStorage pour qu'un rechargement de la page en profite.
+export const OUTAGE_MEMORY_MS = 2 * 60 * 1000
+const OUTAGE_STORAGE_KEY = 'skillup_ol_outage_until'
+const OUTAGE_CATEGORIES = new Set(['network', 'timeout', 'server'])
+let outageUntil = 0
+
+function readStoredOutage() {
+  try {
+    const stored = Number(window.sessionStorage.getItem(OUTAGE_STORAGE_KEY))
+    return Number.isFinite(stored) ? stored : 0
+  } catch {
+    return 0
+  }
+}
+
+function writeStoredOutage(value) {
+  try {
+    if (value > 0) {
+      window.sessionStorage.setItem(OUTAGE_STORAGE_KEY, String(value))
+    } else {
+      window.sessionStorage.removeItem(OUTAGE_STORAGE_KEY)
+    }
+  } catch {
+    // sessionStorage indisponible : la mémoire en RAM suffit
+  }
+}
+
+// Mode démo, en développement uniquement : ?panne=1 dans l'adresse simule une panne
+// d'Open Library (gardé pour l'onglet), ?panne=0 l'arrête. Absent du site construit (npm run build).
+const SIMULATED_OUTAGE_KEY = 'skillup_simulate_outage'
+
+function readSimulatedOutageParam() {
+  return new URLSearchParams(window.location.search).get('panne')
+}
+
+// Lecture pure, utilisable pendant le rendu : ?panne= dans l'adresse prime,
+// sinon on relit le choix gardé pour l'onglet. N'écrit jamais rien.
+export function isOutageSimulated() {
+  if (!import.meta.env.DEV || typeof window === 'undefined') {
+    return false
+  }
+  try {
+    const param = readSimulatedOutageParam()
+    if (param === '1' || param === '0') {
+      return param === '1'
+    }
+    return window.sessionStorage.getItem(SIMULATED_OUTAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+// Garde le choix ?panne= pour l'onglet. Appelée seulement hors rendu :
+// au début d'une requête et dans isOpenLibraryLikelyDown (utilisé dans les effets).
+function rememberSimulatedOutage() {
+  try {
+    const param = readSimulatedOutageParam()
+    if (param === '1') {
+      window.sessionStorage.setItem(SIMULATED_OUTAGE_KEY, '1')
+    } else if (param === '0') {
+      window.sessionStorage.removeItem(SIMULATED_OUTAGE_KEY)
+    }
+  } catch {
+    // sessionStorage indisponible : seul le paramètre de l'adresse compte
+  }
+}
+
+// Vrai si Open Library a échoué il y a moins de OUTAGE_MEMORY_MS, si le navigateur est hors ligne,
+// ou si la panne est simulée (mode démo)
+export function isOpenLibraryLikelyDown(now = Date.now()) {
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    rememberSimulatedOutage()
+    if (isOutageSimulated()) {
+      return true
+    }
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return true
+  }
+  return Math.max(outageUntil, readStoredOutage()) > now
+}
+
+function markOpenLibraryOutage(err) {
+  if (!OUTAGE_CATEGORIES.has(classifyOpenLibraryError(err))) {
+    return
+  }
+  outageUntil = Date.now() + OUTAGE_MEMORY_MS
+  writeStoredOutage(outageUntil)
+}
+
+function clearOpenLibraryOutage() {
+  if (outageUntil === 0 && readStoredOutage() === 0) {
+    return
+  }
+  outageUntil = 0
+  writeStoredOutage(0)
+}
+
 function isPlainObject(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
@@ -74,6 +175,11 @@ export function classifyOpenLibraryError(err) {
   if (typeof status === 'number' && status >= 500) {
     return 'server'
   }
+  // 400 à 499 (sauf 429) : Open Library a refusé la demande. Ce n'est pas une panne,
+  // donc cette catégorie n'est pas dans OUTAGE_CATEGORIES.
+  if (typeof status === 'number' && status >= 400) {
+    return 'client'
+  }
   if (
     err.code === 'ECONNABORTED' ||
     err.code === 'ETIMEDOUT' ||
@@ -98,6 +204,15 @@ export function getOpenLibraryErrorMessage(err, context = 'catalog') {
   if (category === 'server') {
     return 'Le service Open Library rencontre une erreur temporaire. Réessayez plus tard.'
   }
+  if (category === 'client') {
+    if (context === 'subject') {
+      return "Open Library n'a pas pu traiter la recherche d'ouvrages pour ce sujet."
+    }
+    if (context === 'detail') {
+      return "Open Library n'a pas pu fournir cette ressource."
+    }
+    return "Open Library n'a pas pu traiter cette recherche. Modifiez les mots-clés."
+  }
   if (context === 'subject') {
     return 'Impossible de charger les ouvrages associés pour ce sujet.'
   }
@@ -105,6 +220,21 @@ export function getOpenLibraryErrorMessage(err, context = 'catalog') {
     return 'Impossible de charger les détails de cette ressource.'
   }
   return 'Impossible de charger les ressources. Vérifiez votre connexion.'
+}
+
+// Titre de la carte d'erreur, cohérent avec le message de getOpenLibraryErrorMessage
+export function getOpenLibraryErrorTitle(err) {
+  const category = classifyOpenLibraryError(err)
+  if (category === 'timeout') {
+    return 'Open Library met trop de temps'
+  }
+  if (category === 'rate_limit') {
+    return 'Trop de requêtes'
+  }
+  if (category === 'client') {
+    return 'Recherche impossible'
+  }
+  return 'Open Library ne répond pas'
 }
 
 function waitWithSignal(delayMs, signal) {
@@ -130,6 +260,29 @@ function waitWithSignal(delayMs, signal) {
 }
 
 async function getWithTransientRetry(url, config = {}, signal) {
+  // Panne simulée : échec rapide, comme si le serveur ne répondait pas (rien n'est mis en cache)
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    rememberSimulatedOutage()
+  }
+  if (import.meta.env.DEV && isOutageSimulated()) {
+    await waitWithSignal(400, signal)
+    const simulatedErr = new Error('SIMULATED_OUTAGE')
+    simulatedErr.errorType = 'network'
+    throw simulatedErr
+  }
+  try {
+    const response = await requestWithRetry(url, config, signal)
+    clearOpenLibraryOutage()
+    return response
+  } catch (err) {
+    if (!signal?.aborted && !axios.isCancel(err)) {
+      markOpenLibraryOutage(err)
+    }
+    throw err
+  }
+}
+
+async function requestWithRetry(url, config = {}, signal) {
   try {
     return await openLibraryApi.get(url, { ...config, signal })
   } catch (err) {
@@ -270,7 +423,8 @@ function evictExpiredAndOldestSessionEntries(now) {
       } catch {
         expired = true
       }
-      entries[entries.length] = { storageKey, ts, expired }
+      // Tableau local (pas un état React) : push est autorisé ici
+      entries.push({ storageKey, ts, expired })
     }
 
     let removedAny = false
@@ -331,7 +485,77 @@ export function readCacheEntry(cacheKey, now = Date.now()) {
   return null
 }
 
+// ─── Résultats enregistrés (localStorage, 7 jours) ───────────────────────────────
+// Chaque réponse réussie d'Open Library (recherche, œuvre, auteur) est aussi gardée ici.
+// En cas de panne, les pages relisent ces données au lieu d'afficher une page vide.
+// Taille bornée : au-delà de SAVED_MAX_ENTRIES, les entrées les plus anciennes sont retirées.
+// R-07 : 30 entrées au plus (≈ 9,6 Ko par recherche de 20 ouvrages), car ce stockage partage
+// le quota de 5 Mo avec les favoris et les tâches. Seules les premières pages de recherche
+// (les seules relues par getSavedSearch) et les œuvres ouvertes (getWorkDetails) sont gardées.
+export const SAVED_STORAGE_KEY = 'skillup_ol_saved_v1'
+export const SAVED_TTL_MS = 7 * 24 * 60 * 60 * 1000
+export const SAVED_MAX_ENTRIES = 30
+const SAVED_KEY_PATTERN = /^(search|work|author):/
+
+// Une recherche n'est gardée que pour sa page 1 : les pages suivantes ne servent jamais de secours
+function isSavableKey(cacheKey) {
+  if (!SAVED_KEY_PATTERN.test(cacheKey)) {
+    return false
+  }
+  return !cacheKey.startsWith('search:') || cacheKey.includes('|p1|')
+}
+
+function readSavedStore() {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(SAVED_STORAGE_KEY) || '{}')
+    return isPlainObject(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+// Une œuvre complète contient des champs inutiles ici (liens, extraits…) : on ne garde que l'affiché
+function compactWorkForSaving(work) {
+  if (!isPlainObject(work)) {
+    return work
+  }
+  const { key, title, description, subjects, first_publish_date, covers, authors } = work
+  return { key, title, description, subjects, first_publish_date, covers, authors }
+}
+
+function saveEntry(cacheKey, data, now) {
+  if (!isSavableKey(cacheKey) || typeof window === 'undefined') {
+    return
+  }
+  try {
+    const store = readSavedStore()
+    store[cacheKey] = {
+      t: now,
+      d: cacheKey.startsWith('work:') ? compactWorkForSaving(data) : data,
+    }
+    const keys = Object.keys(store)
+    if (keys.length > SAVED_MAX_ENTRIES) {
+      keys
+        .sort((a, b) => (store[a]?.t || 0) - (store[b]?.t || 0))
+        .slice(0, keys.length - SAVED_MAX_ENTRIES)
+        .forEach((oldKey) => delete store[oldKey])
+    }
+    window.localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(store))
+  } catch {
+    // Stockage plein ou indisponible : l'application continue sans résultats enregistrés
+  }
+}
+
+export function readSavedEntry(cacheKey, now = Date.now()) {
+  const entry = readSavedStore()[cacheKey]
+  if (!isPlainObject(entry) || typeof entry.t !== 'number' || now - entry.t > SAVED_TTL_MS) {
+    return null
+  }
+  return cloneCachedData(entry.d)
+}
+
 export function writeCacheEntry(cacheKey, data, now = Date.now()) {
+  saveEntry(cacheKey, data, now)
   const entry = { timestamp: now, data: cloneCachedData(data) }
   if (memoryCache.size >= MAX_MEMORY_ENTRIES && !memoryCache.has(cacheKey)) {
     const firstKey = memoryCache.keys().next().value
@@ -359,13 +583,20 @@ export function writeCacheEntry(cacheKey, data, now = Date.now()) {
 
 export function clearOpenLibraryCache() {
   memoryCache.clear()
+  try {
+    window.localStorage.removeItem(SAVED_STORAGE_KEY)
+  } catch {
+    // stockage indisponible
+  }
+  outageUntil = 0
+  writeStoredOutage(0)
   if (typeof window !== 'undefined' && window.sessionStorage) {
     try {
       const keysToDelete = []
       for (let idx = 0; idx < window.sessionStorage.length; idx += 1) {
         const key = window.sessionStorage.key(idx)
         if (key && key.startsWith(CACHE_PREFIX)) {
-          keysToDelete[keysToDelete.length] = key
+          keysToDelete.push(key)
         }
       }
       for (const key of keysToDelete) {
@@ -400,6 +631,61 @@ function buildNotFoundError(code = 'WORK_NOT_FOUND') {
 
 // Tris acceptés par l'API de recherche Open Library (F2 : tri du catalogue)
 export const SEARCH_SORTS = new Set(['new', 'old', 'title'])
+
+// Clé de cache d'une recherche (calcule la requête effective pour éviter les doublons "" vs DEFAULT_QUERY)
+function buildSearchCacheKey({ query = '', subject = '', limit = 20, page = 1, sort = '' }) {
+  const motCle = typeof query === 'string' ? query.trim() : ''
+  const domaine = typeof subject === 'string' ? subject.trim() : ''
+  const effectiveQuery = motCle || (!domaine ? DEFAULT_QUERY : '')
+  return `search:${effectiveQuery.toLowerCase()}|${domaine.toLowerCase()}|${limit}|p${page}|s${SEARCH_SORTS.has(sort) ? sort : ''}`
+}
+
+// R-05 : le nombre total de résultats (numFound) ne dépend ni de la page ni de la taille de page.
+// Il est gardé à part, dans le cache de session seulement (5 min), sans toucher au cache des docs.
+function buildSearchTotalKey({ query = '', subject = '', sort = '' }) {
+  return `total:${buildSearchCacheKey({ query, subject, limit: 0, page: 0, sort })}`
+}
+
+// Total Open Library d'une recherche déjà chargée, ou null s'il est inconnu (cache expiré, secours)
+export function getSearchTotal({ query = '', subject = '', sort = '' } = {}) {
+  const total = readCacheEntry(buildSearchTotalKey({ query, subject, sort }))
+  return Number.isSafeInteger(total) && total >= 0 ? total : null
+}
+
+// « Charger plus » : reste-t-il des pages ? Avec le total connu, on compte les ouvrages déjà demandés ;
+// sinon, une page pleine laisse supposer une suite. Open Library limite à 50 pages.
+export function hasMoreSearchPages({ page = 1, pageSize = 20, lastPageCount = 0, total = null } = {}) {
+  if (lastPageCount <= 0 || page >= 50) {
+    return false
+  }
+  if (Number.isSafeInteger(total)) {
+    return page * pageSize < total
+  }
+  return lastPageCount >= pageSize
+}
+
+// Résultats enregistrés d'une recherche déjà faite (première page), ou null
+export function getSavedSearch({ query = '', subject = '', limit = 20, sort = '' } = {}) {
+  const docs = readSavedEntry(buildSearchCacheKey({ query, subject, limit, page: 1, sort }))
+  return Array.isArray(docs) && docs.length > 0 ? docs : null
+}
+
+// Œuvre enregistrée lors d'une visite précédente, ou null
+export function getSavedWork(id) {
+  const cleanId = normalizeWorkId(id)
+  const work = cleanId ? readSavedEntry(`work:${encodeURIComponent(cleanId)}`) : null
+  return isPlainObject(work) ? work : null
+}
+
+// Nom d'auteur enregistré pour une clé /authors/OL…A, ou null
+export function getSavedAuthorName(authorKey) {
+  const cleanKey = String(authorKey || '')
+    .replace(/^\/+authors\//i, '')
+    .replace(/\.json$/i, '')
+    .trim()
+  const name = cleanKey ? readSavedEntry(`author:${encodeURIComponent(cleanKey)}`) : null
+  return typeof name === 'string' && name.trim() ? name.trim() : null
+}
 
 // Recherche de ressources (règles du tableau 8.1.3).
 // - query : mot-clé saisi (peut être vide)
@@ -436,9 +722,14 @@ export async function searchResources({
       ? Math.min(10000, Math.max(1000, Math.trunc(timeoutMs)))
       : undefined
 
-  // Calcule la requête effective avant la clé de cache pour éviter les doublons "" vs DEFAULT_QUERY
   const effectiveQuery = motCle || (!domaine ? DEFAULT_QUERY : '')
-  const cacheKey = `search:${effectiveQuery.toLowerCase()}|${domaine.toLowerCase()}|${safeLimit}|p${safePage}|s${safeSort}`
+  const cacheKey = buildSearchCacheKey({
+    query: motCle,
+    subject: domaine,
+    limit: safeLimit,
+    page: safePage,
+    sort: safeSort,
+  })
 
   if (!bypassCache) {
     const cachedDocs = readCacheEntry(cacheKey)
@@ -484,6 +775,10 @@ export async function searchResources({
     // On ne met jamais en cache un tableau vide pour éviter de figer une panne transitoire 5 min
     if (docs.length > 0) {
       writeCacheEntry(cacheKey, docs)
+      const numFound = Number(response.data.numFound)
+      if (Number.isSafeInteger(numFound) && numFound >= 0) {
+        writeCacheEntry(buildSearchTotalKey({ query: motCle, subject: domaine, sort: safeSort }), numFound)
+      }
     }
     return docs
   })

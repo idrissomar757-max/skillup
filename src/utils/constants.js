@@ -1,5 +1,14 @@
 // Constantes partagées de l'application (cahier des charges, sections 7 et 8)
 
+// Liste vide partagée pour les valeurs par défaut des props : toujours la même référence,
+// donc un useMemo ou un useEffect qui en dépend ne se relance pas à chaque rendu.
+// Object.freeze empêche toute modification accidentelle.
+export const EMPTY_LIST = Object.freeze([])
+
+// Longueurs maximales d'une tâche : un texte très long ne peut plus déformer la carte
+export const TASK_TITLE_MAX = 120
+export const TASK_DESCRIPTION_MAX = 500
+
 // Clés utilisées dans le localStorage (section 7.3 + historique, projets et outils Assistant)
 export const STORAGE_KEYS = {
   LANGUAGE: 'skillup_language',
@@ -10,6 +19,7 @@ export const STORAGE_KEYS = {
   PROJECTS: 'skillup_assistant_projects',
   ASSISTANT_TOOLS: 'skillup_assistant_tools',
   FOCUS_SESSIONS: 'skillup_focus_sessions',
+  FOCUS_DURATIONS: 'skillup_focus_durations',
   FLASH_QUIZ_STATS: 'skillup_flash_quiz_stats',
   SUBJECT_PROGRESS: 'skillup_subject_progress',
 }

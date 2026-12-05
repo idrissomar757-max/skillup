@@ -9,9 +9,20 @@ import PlanRevisionButton from '../components/PlanRevisionButton.jsx'
 import {
   getAuthorName,
   getOpenLibraryErrorMessage,
+  getSavedAuthorName,
+  getSavedWork,
   getWorkDetails,
+  isOpenLibraryLikelyDown,
+  isOutageSimulated,
 } from '../services/openLibraryService.js'
-import { getCoverUrl, getCategoryLabel, extractYear, normalizeWorkId } from '../utils/helpers.js'
+import {
+  getCoverUrl,
+  getCategoryLabel,
+  extractYear,
+  normalizeResource,
+  normalizeWorkId,
+} from '../utils/helpers.js'
+import { getOfflineDoc } from '../data/offlineCatalog.js'
 import { buildGuaranteedResourceSubjects } from '../utils/subjectBuilder.js'
 import { useLanguage } from '../i18n/languageCore.js'
 
@@ -24,6 +35,41 @@ const UNTITLED_SENTINELS = new Set(['Sans titre', 'Untitled', 'بلا عنوان
 
 function isUnknownAuthorValue(value) {
   return typeof value !== 'string' || !value.trim() || UNKNOWN_AUTHOR_SENTINELS.has(value.trim())
+}
+
+// Au-delà de ce délai, une couverture qui ne charge pas est remplacée par « Couverture indisponible »
+const COVER_TIMEOUT_MS = 8000
+// Pendant une panne, Open Library est revérifié à cet intervalle (seulement si l'onglet est visible)
+const AUTO_RECHECK_MS = 60000
+
+// Fiche minimale quand Open Library ne répond pas : ressource reçue de la carte cliquée,
+// sinon ouvrage du catalogue de secours. Renvoie null si on ne sait rien de cette œuvre.
+function buildFallbackResource(id, baseResource) {
+  if (baseResource && !isUntitledValue(baseResource.title)) {
+    return baseResource
+  }
+  const offlineDoc = getOfflineDoc(normalizeWorkId(id))
+  return offlineDoc ? normalizeResource(offlineDoc, '') : null
+}
+
+// Transforme cette ressource en objet « œuvre » lisible par la vue détaillée
+function buildFallbackWork(id, resource) {
+  return {
+    key: `/works/${normalizeWorkId(id)}`,
+    title: resource.title,
+    subjects: Array.isArray(resource.subjects) ? resource.subjects : [],
+    description: getOfflineDoc(normalizeWorkId(id))?.description,
+    first_publish_date: resource.year ? String(resource.year) : undefined,
+    covers: resource.coverId ? [resource.coverId] : [],
+  }
+}
+
+// Identifiant de couverture valide d'une œuvre, sinon celui de la ressource de base
+function resolveCoverId(work, baseResource) {
+  const validWorkCover = Array.isArray(work?.covers)
+    ? work.covers.find((c) => typeof c === 'number' && Number.isFinite(c) && Math.trunc(c) > 0)
+    : null
+  return validWorkCover ? Math.trunc(validWorkCover) : (baseResource?.coverId ?? null)
 }
 
 function isUntitledValue(value) {
@@ -71,6 +117,8 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState(null)
   const [notFound, setNotFound] = useState(false)
+  // Vrai quand la fiche affichée vient du secours (Open Library ne répond pas)
+  const [isDegraded, setIsDegraded] = useState(false)
   const [loadedUrl, setLoadedUrl] = useState(null)
   const [failedUrl, setFailedUrl] = useState(null)
   const [retryCount, setRetryCount] = useState(0)
@@ -97,8 +145,36 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
       setIsLoading(true)
       setError(null)
       setNotFound(false)
+      setIsDegraded(false)
       setWork(null)
       setAuthorName(auteurInitial)
+
+      // Secours, du plus complet au plus simple : fiche enregistrée lors d'une visite précédente,
+      // puis ressource reçue de la carte cliquée ou du catalogue intégré
+      const savedWork = getSavedWork(id)
+      const fallbackResource = buildFallbackResource(id, baseResource)
+      const savedAuthor = savedWork
+        ? extractAuthorKeys(savedWork).map(getSavedAuthorName).find(Boolean)
+        : null
+
+      // Affiche la fiche de secours ; renvoie false si on n'a rien à montrer pour cette œuvre
+      function showFallback() {
+        if ((!savedWork && !fallbackResource) || controller.signal.aborted) {
+          return false
+        }
+        setWork(savedWork || buildFallbackWork(id, fallbackResource))
+        setAuthorName(
+          auteurInitial || savedAuthor || fallbackResource?.author || 'Auteur inconnu',
+        )
+        setIsDegraded(true)
+        setIsLoading(false)
+        return true
+      }
+
+      // Panne connue : fiche minimale tout de suite, la vraie requête continue derrière
+      if (isOpenLibraryLikelyDown()) {
+        showFallback()
+      }
 
       const bypassCache = retriedIdRef.current === (id || '')
 
@@ -108,6 +184,7 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
           return
         }
         setWork(details)
+        setIsDegraded(false)
 
         // Si l'auteur n'a pas été reçu via le state (ou vaut "Auteur inconnu"),
         // tenter successivement les références auteur présentes sur l'œuvre.
@@ -144,8 +221,10 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
           return
         }
         if (err.response?.status === 404) {
+          setIsDegraded(false)
+          setWork(null)
           setNotFound(true)
-        } else {
+        } else if (!showFallback()) {
           setError(getOpenLibraryErrorMessage(err, 'detail'))
         }
         setIsLoading(false)
@@ -155,7 +234,30 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
     chargerDetails()
 
     return () => controller.abort()
-  }, [id, auteurInitial, retryCount])
+  }, [id, auteurInitial, baseResource, retryCount])
+
+  // Panne : nouvelle tentative automatique ; la fiche complète remplace le secours dès qu'elle arrive
+  useEffect(() => {
+    if (!isDegraded) {
+      return undefined
+    }
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setRetryCount((count) => count + 1)
+      }
+    }, AUTO_RECHECK_MS)
+    return () => window.clearInterval(intervalId)
+  }, [isDegraded, retryCount])
+
+  // Couverture : si le serveur d'images ne répond pas, on arrête d'attendre après COVER_TIMEOUT_MS
+  const pendingCoverUrl = work ? getCoverUrl(resolveCoverId(work, baseResource), 'L') : null
+  useEffect(() => {
+    if (!pendingCoverUrl || loadedUrl === pendingCoverUrl || failedUrl === pendingCoverUrl) {
+      return undefined
+    }
+    const timerId = window.setTimeout(() => setFailedUrl(pendingCoverUrl), COVER_TIMEOUT_MS)
+    return () => window.clearTimeout(timerId)
+  }, [pendingCoverUrl, loadedUrl, failedUrl])
 
   if (isLoading) {
     return (
@@ -181,9 +283,9 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
       <div className="py-2">
         <ErrorMessage
           variant="card"
-          title={notFound || !work ? 'Ressource introuvable' : 'Erreur de chargement'}
+          title={notFound || !error ? 'Ressource introuvable' : 'Erreur de chargement'}
           message={
-            notFound || !work
+            notFound || !error
               ? "Cette ressource n'existe pas ou n'est plus disponible dans le catalogue Open Library."
               : error
           }
@@ -206,10 +308,7 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
   }
 
   // Résolution de la couverture grande taille en ignorant les identifiants négatifs, nuls ou flottants < 1
-  const validWorkCover = Array.isArray(work.covers)
-    ? work.covers.find((c) => typeof c === 'number' && Number.isFinite(c) && Math.trunc(c) > 0)
-    : null
-  const coverId = validWorkCover ? Math.trunc(validWorkCover) : (baseResource?.coverId ?? null)
+  const coverId = resolveCoverId(work, baseResource)
   const coverUrl = getCoverUrl(coverId, 'L')
   const imgLoaded = Boolean(coverUrl) && loadedUrl === coverUrl
   const imgError = Boolean(coverUrl) && failedUrl === coverUrl
@@ -282,6 +381,28 @@ function ResourceDetail({ isFavorite, onToggleFavorite }) {
           <span>Retour</span>
         </button>
       </div>
+
+      {isDegraded && (
+        <div className="resources-offline-notice glass mb-3" role="status">
+          <i className="bi bi-wifi-off" aria-hidden="true"></i>
+          <div className="flex-grow-1">
+            <p className="fw-semibold mb-1">
+                Open Library ne répond pas
+                {isOutageSimulated() && (
+                  <span className="resources-simulated-badge">Panne simulée (démo)</span>
+                )}
+              </p>
+            <p className="small text-muted-skillup mb-0">
+              Voici les informations enregistrées dans SkillUp. La page se mettra à jour toute
+              seule quand Open Library répondra.
+            </p>
+          </div>
+          <button type="button" className="btn-glass flex-shrink-0" onClick={handleRetry}>
+            <i className="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span>Réessayer</span>
+          </button>
+        </div>
+      )}
 
       <article className="glass p-4 p-md-5">
         <div className="row g-4 g-lg-5 align-items-start">

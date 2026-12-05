@@ -3410,7 +3410,7 @@ Toujours verrouiller les ressources par ordre croissant d'identifiant (min(id) p
       },
     ],
     memoCard: {
-      title: 'Mémo Express · Systèmes d’exploitation',
+      title: "Mémo Express · Systèmes d'exploitation",
       goldenRule:
         'Le noyau isole la mémoire (MMU), partage le CPU (scheduler), unifie les I/O (fichiers) et arbitre la concurrence.',
       items: [

@@ -10,12 +10,38 @@ export const DEFAULT_QUIZ_STATS = {
   lastPlayedDate: '',
 }
 
+// Durées par défaut et bornes réglables (boutons − / + du minuteur).
+// min / max / step en minutes : la pause se règle minute par minute, les autres de 5 en 5.
 export const FOCUS_PRESETS = [
-  { key: 'focus', label: 'Focus', minutes: 25 },
-  { key: 'deep', label: 'Deep', minutes: 50 },
-  { key: 'sprint', label: 'Sprint', minutes: 15 },
-  { key: 'pause', label: 'Pause', minutes: 5 },
+  { key: 'focus', label: 'Focus', minutes: 25, min: 5, max: 90, step: 5 },
+  { key: 'deep', label: 'Deep', minutes: 50, min: 15, max: 120, step: 5 },
+  { key: 'sprint', label: 'Sprint', minutes: 15, min: 5, max: 45, step: 5 },
+  { key: 'pause', label: 'Pause', minutes: 5, min: 1, max: 30, step: 1 },
 ]
+
+// Durées par défaut { focus: 25, deep: 50, sprint: 15, pause: 5 } (référence stable pour useLocalStorage)
+export const DEFAULT_FOCUS_DURATIONS = Object.freeze(
+  Object.fromEntries(FOCUS_PRESETS.map((preset) => [preset.key, preset.minutes])),
+)
+
+// Valide les durées lues dans le localStorage : une valeur absente, non entière
+// ou hors bornes reprend la durée par défaut du mode.
+export function sanitizeFocusDurations(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  return Object.fromEntries(
+    FOCUS_PRESETS.map((preset) => {
+      const value = source[preset.key]
+      const isValid = Number.isInteger(value) && value >= preset.min && value <= preset.max
+      return [preset.key, isValid ? value : preset.minutes]
+    }),
+  )
+}
+
+// Nouvelle durée après un clic sur − (direction -1) ou + (direction +1), bornée au mode
+export function stepFocusDuration(preset, currentMinutes, direction) {
+  const next = currentMinutes + direction * preset.step
+  return Math.min(preset.max, Math.max(preset.min, next))
+}
 
 export const QUIZ_DURATION_SEC = 60
 export const QUIZ_QUESTION_COUNT = 5
@@ -88,6 +114,69 @@ export function playFocusChime() {
         // Contexte audio déjà fermé
       }
     }, 950)
+  } catch {
+    // Web Audio bloqué ou indisponible
+  }
+}
+
+// ─── Tic-tac du minuteur (Web Audio, aucun fichier son) ─────────────────────────
+// Un seul contexte audio, créé et réveillé lors d'un clic (Démarrer) : les navigateurs
+// bloquent le son tant que l'utilisateur n'a pas interagi avec la page.
+let tickAudioContext = null
+
+function getTickAudioContext() {
+  if (typeof window === 'undefined') {
+    return null
+  }
+  const AudioCtx = window.AudioContext || window.webkitAudioContext
+  if (!AudioCtx) {
+    return null
+  }
+  if (!tickAudioContext || tickAudioContext.state === 'closed') {
+    tickAudioContext = new AudioCtx()
+  }
+  return tickAudioContext
+}
+
+// À appeler dans un gestionnaire de clic : autorise le tic-tac pour la suite de la session
+export function unlockFocusAudio() {
+  try {
+    const ctx = getTickAudioContext()
+    if (ctx && ctx.state === 'suspended') {
+      const resumeResult = ctx.resume()
+      if (resumeResult && typeof resumeResult.catch === 'function') {
+        resumeResult.catch(() => {})
+      }
+    }
+  } catch {
+    // Web Audio bloqué ou indisponible : le minuteur fonctionne sans son
+  }
+}
+
+// Joue un « tic » d'horloge très court et discret ; isTock donne un son un peu plus grave,
+// pour alterner tic / tac d'une seconde à l'autre.
+export function playClockTick(isTock = false) {
+  try {
+    const ctx = getTickAudioContext()
+    if (!ctx || ctx.state !== 'running') {
+      return
+    }
+    const now = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const filter = ctx.createBiquadFilter()
+    const gain = ctx.createGain()
+    osc.type = 'square'
+    osc.frequency.setValueAtTime(isTock ? 1200 : 1600, now)
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(isTock ? 1200 : 1600, now)
+    gain.gain.setValueAtTime(0.0001, now)
+    gain.gain.exponentialRampToValueAtTime(0.05, now + 0.004)
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035)
+    osc.connect(filter)
+    filter.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(now)
+    osc.stop(now + 0.045)
   } catch {
     // Web Audio bloqué ou indisponible
   }

@@ -166,6 +166,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
                   ) : null}
 
                   <g
+                    translate="no"
                     className="subject-diagram-node"
                     onClick={() => handleSelectStep(step, pos)}
                   >
@@ -185,7 +186,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
                       y={y + 26}
                       textAnchor="start"
                       direction={isRtl ? 'rtl' : 'ltr'}
-                      unicodeBidi="plaintext"
+                      unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                       fill={tone.text}
                       fontSize="11"
                       fontWeight="700"
@@ -197,7 +198,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
                       y={y + 52}
                       textAnchor="start"
                       direction={isRtl ? 'rtl' : 'ltr'}
-                      unicodeBidi="plaintext"
+                      unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                       fill="var(--diagram-text)"
                       fontSize="14"
                       fontWeight="700"
@@ -209,7 +210,7 @@ function SubjectFlowDiagram({ flowDiagram = null, subjectTitle = '' }) {
                       y={y + 82}
                       textAnchor="start"
                       direction={isRtl ? 'rtl' : 'ltr'}
-                      unicodeBidi="plaintext"
+                      unicodeBidi={isRtl ? 'embed' : 'plaintext'}
                       fill="var(--mint)"
                       fontSize="11"
                       fontWeight="600"

@@ -1,6 +1,6 @@
 import { withLocalization } from '../../i18n/withLocalization.jsx'
 import { useState } from 'react'
-import { ASSISTANT_TAGS, ASSISTANT_TOOLS } from '../../utils/constants.js'
+import { EMPTY_LIST, ASSISTANT_TAGS, ASSISTANT_TOOLS } from '../../utils/constants.js'
 import SkillUpLogo from '../SkillUpLogo.jsx'
 
 // Barre latérale autonome de l'Assistant IA (Projets, Outils IA, Aide-mémoire tags, Historique complet)
@@ -12,7 +12,7 @@ function AssistantSidebar({
   onSelectProject,
   onCreateProject,
   onDeleteProject,
-  enabledTools = [],
+  enabledTools = EMPTY_LIST,
   onToggleTool,
   onActivateTag,
   conversations,

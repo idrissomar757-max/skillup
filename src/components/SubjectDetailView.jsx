@@ -12,13 +12,14 @@ import {
   getOpenLibraryErrorMessage,
   getSubjectResources,
 } from '../services/openLibraryService.js'
-import { STORAGE_KEYS } from '../utils/constants.js'
+import { EMPTY_LIST, STORAGE_KEYS } from '../utils/constants.js'
 import {
   normalizeResource,
   normalizeWorkId,
   sanitizeSubjectProgress,
 } from '../utils/helpers.js'
 import { buildSubjectIllustrationSvg } from '../utils/subjectBuilder.js'
+import { toUniqueTextList } from '../utils/textList.js'
 import {
   downloadSvgAsPng,
   sanitizeSvgMarkup,
@@ -42,9 +43,9 @@ function SubjectDetailView({
   fromWorkId = '',
   fromHome = '',
   returnSection = '',
-  subjectTrail = [],
+  subjectTrail = EMPTY_LIST,
   fromResource = null,
-  relatedSubjects = [],
+  relatedSubjects = EMPTY_LIST,
   isFavorite,
   onToggleFavorite,
 }) {
@@ -661,8 +662,8 @@ function SubjectDetailView({
             </h2>
 
             <ul className="subject-pitfalls-list mb-0">
-              {profile.pitfalls.map((pitfall, pitfallPos) => (
-                <li key={`${profile.slug}-pitfall-${pitfallPos}`} className="subject-pitfall-item">
+              {toUniqueTextList(profile.pitfalls).map((pitfall) => (
+                <li key={pitfall} className="subject-pitfall-item">
                   {pitfall}
                 </li>
               ))}
