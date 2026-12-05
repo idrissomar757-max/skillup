@@ -4,187 +4,270 @@
 <meta charset="utf-8">
 <title>SkillUp — Rapport de projet</title>
 <style>
-  @page { size: A4; margin: 18mm 16mm; }
+  @page { size: A4; margin: 16mm 15mm 18mm;
+    @bottom-left { content: "SkillUp · Rapport de projet · Omar IDRISS, Khaled MNEJJA"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f99; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #8a8f99; }
+  }
+  @page :first { @bottom-left { content: none; } @bottom-right { content: none; } }
   * { box-sizing: border-box; }
-  body { font-family: "Segoe UI", Arial, sans-serif; color: #20232a; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #20232a; font-size: 10pt; line-height: 1.45; margin: 0; }
   h1, h2, h3 { color: #0e0f11; line-height: 1.25; }
-  h2 { font-size: 15pt; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #ff6b2c; page-break-after: avoid; }
-  h3 { font-size: 11.5pt; margin: 14px 0 6px; page-break-after: avoid; }
-  p { margin: 6px 0; }
-  ul { margin: 6px 0 6px 18px; padding: 0; }
+  h2 { font-size: 14.5pt; margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #ff6b2c; break-after: avoid; }
+  h2 .num { color: #ff6b2c; margin-right: 6px; }
+  h3 { font-size: 11pt; margin: 12px 0 5px; break-after: avoid; }
+  p { margin: 5px 0; }
+  ul { margin: 5px 0 5px 18px; padding: 0; }
   li { margin: 2px 0; }
-  table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 9.5pt; page-break-inside: avoid; }
-  th, td { border: 1px solid #e1e3e8; padding: 5px 7px; text-align: left; vertical-align: top; }
-  th { background: #fff1ea; color: #8f3511; }
-  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
-  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
-  .logo { width: 64px; height: 64px; border-radius: 18px; background: #20232a; position: relative; margin-bottom: 26px; }
-  .logo i { position: absolute; bottom: 13px; width: 10px; border-radius: 5px; background: #fff; }
-  .logo b { position: absolute; top: 9px; right: 11px; width: 11px; height: 11px; border-radius: 50%; background: #ff6b2c; }
-  .eyebrow { letter-spacing: .18em; text-transform: uppercase; font-size: 9pt; color: #5d626d; }
-  .cover h1 { font-size: 40pt; margin: 10px 0 6px; letter-spacing: -.02em; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9pt; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  th, td { border: 1px solid #e1e3e8; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #fff1ea; color: #8f3511; font-weight: 600; }
+  code { font-family: Consolas, monospace; font-size: 8.5pt; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
+  .small { font-size: 8.5pt; color: #5d626d; }
+  .eyebrow { letter-spacing: .18em; text-transform: uppercase; font-size: 8.5pt; color: #5d626d; }
+  .callout { background: #fff7f1; border-left: 4px solid #ff6b2c; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; }
+  .card { border: 1px solid #e1e3e8; border-radius: 8px; padding: 8px 10px; break-inside: avoid; }
+  .card h3 { margin-top: 0; }
+  .card ul { margin-left: 16px; }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1px 6px; border-radius: 9px; white-space: nowrap; }
+  .ok { background: #dff5e6; color: #1d6b37; }
+  .md { background: #fff0d6; color: #8a5300; }
+
+  .cover { height: 262mm; display: flex; flex-direction: column; break-after: page; }
+  .logo { width: 60px; height: 60px; border-radius: 17px; background: #20232a; position: relative; margin-bottom: 20px; }
+  .logo i { position: absolute; bottom: 12px; width: 9px; border-radius: 5px; background: #fff; }
+  .logo b { position: absolute; top: 8px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #ff6b2c; }
+  .cover h1 { font-size: 42pt; margin: 8px 0 4px; letter-spacing: -.02em; }
   .cover h1 span { color: #ff6b2c; }
-  .cover .sub { font-size: 13pt; color: #5d626d; max-width: 140mm; }
-  .meta { margin-top: 40px; font-size: 10pt; color: #20232a; }
-  .meta div { margin: 3px 0; }
-  .callout { background: #fff7f1; border-left: 4px solid #ff6b2c; padding: 8px 12px; margin: 10px 0; }
-  .score { font-weight: 700; }
-  .bar { display: inline-block; height: 8px; border-radius: 4px; background: #ff6b2c; vertical-align: middle; }
-  .bar-bg { display: inline-block; width: 100px; height: 8px; border-radius: 4px; background: #eceef2; vertical-align: middle; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
-  .small { font-size: 9pt; color: #5d626d; }
-  .pb { page-break-before: always; }
+  .cover .sub { font-size: 12.5pt; color: #5d626d; max-width: 150mm; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 26px 0 22px; }
+  .kpi { background: #fff7f1; border-radius: 10px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 20pt; color: #e0561b; line-height: 1.1; }
+  .kpi span { font-size: 8.5pt; color: #5d626d; }
+  .journey { display: grid; grid-template-columns: 1fr 12px 1fr 12px 1fr 12px 1fr; margin: 0 0 24px; }
+  .journey .step { border: 1px solid #f2c3aa; border-radius: 10px; padding: 9px 10px; }
+  .journey .step b { display: block; font-size: 11pt; }
+  .journey .step span { font-size: 8.5pt; color: #5d626d; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: #ff6b2c; font-weight: 700; }
+  .toc { columns: 2; column-gap: 24px; font-size: 10pt; border-top: 1px solid #e1e3e8; padding-top: 12px; }
+  .toc div { break-inside: avoid; margin: 3px 0; display: flex; gap: 6px; }
+  .toc .n { color: #ff6b2c; font-weight: 700; width: 18px; }
+  .meta { margin-top: auto; font-size: 9.5pt; border-top: 1px solid #e1e3e8; padding-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; }
+
+  .flow { display: grid; grid-template-columns: 1fr 14px 1fr 14px 1fr 14px 1fr; margin: 8px 0 6px; break-inside: avoid; }
+  .flow .box { border: 1px solid #f2c3aa; background: #fffaf6; border-radius: 8px; padding: 6px 8px; font-size: 8.5pt; }
+  .flow .box b { display: block; font-size: 9pt; color: #8f3511; margin-bottom: 2px; }
 </style>
 </head>
 <body>
 
+<!-- ============ COUVERTURE ============ -->
 <section class="cover">
-  <div class="logo"><i style="left:13px;height:15px"></i><i style="left:27px;height:24px"></i><i style="left:41px;height:33px"></i><b></b></div>
+  <div class="logo"><i style="left:12px;height:14px"></i><i style="left:25px;height:22px"></i><i style="left:38px;height:31px"></i><b></b></div>
   <div class="eyebrow">Apprendre · Organiser · Progresser</div>
   <h1>Skill<span>Up</span></h1>
-  <div class="sub">Rapport de projet : présentation, architecture, audit technique, améliorations réalisées et feuille de route de l'application React d'accompagnement des étudiants en informatique.</div>
+  <div class="sub">Rapport de projet : application web React d'accompagnement des étudiants en informatique. Objectifs, fonctionnalités, architecture, choix techniques, tests, limites et perspectives.</div>
+
+  <div class="kpis">
+    <div class="kpi"><b>6</b><span>routes, conformément à l'énoncé</span></div>
+    <div class="kpi"><b>5</b><span>modules fonctionnels livrés</span></div>
+    <div class="kpi"><b>100</b><span>tests automatisés, tous au vert</span></div>
+    <div class="kpi"><b>3</b><span>langues : français, anglais, arabe</span></div>
+  </div>
+
+  <div class="eyebrow" style="margin-bottom:6px">Le parcours de l'étudiant</div>
+  <div class="journey">
+    <div class="step"><b>1. Rechercher</b><span>des ouvrages Open Library, même hors ligne</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2. Enregistrer</b><span>ses favoris, conservés sur l'appareil</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>3. Planifier</b><span>une révision avec une échéance</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>4. Progresser</b><span>avec l'assistant IA</span></div>
+  </div>
+
+  <div class="eyebrow" style="margin-bottom:6px">Sommaire</div>
+  <div class="toc">
+    <div><span class="n">1</span>Introduction et objectifs</div>
+    <div><span class="n">2</span>Fonctionnalités</div>
+    <div><span class="n">3</span>Architecture</div>
+    <div><span class="n">4</span>Choix techniques</div>
+    <div><span class="n">5</span>Conformité à l'énoncé</div>
+    <div><span class="n">6</span>Fonctionnalités complémentaires</div>
+    <div><span class="n">7</span>Qualité et tests</div>
+    <div><span class="n">8</span>Limites connues et perspectives</div>
+    <div><span class="n">9</span>Installation et lancement</div>
+    <div><span class="n">10</span>Conclusion</div>
+  </div>
+
   <div class="meta">
-    <div><b>Module :</b> Frameworks Web (React.js), IIT, 3ème Licence GLSI, 2026–2027</div>
+    <div><b>Module :</b> Frameworks Web (React.js)</div>
+    <div><b>Formation :</b> IIT, 3ème Licence GLSI, 2026–2027</div>
     <div><b>Binôme :</b> Omar IDRISS · Khaled MNEJJA</div>
-    <div><b>Dépôt :</b> github.com/idrissomar757-max/skillup (branche <code>main</code>, commit de base <code>29280e5</code>)</div>
-    <div><b>Date du rapport :</b> 5 décembre 2026</div>
+    <div><b>Date :</b> décembre 2026</div>
   </div>
 </section>
 
-<h2>1. Synthèse</h2>
-<p>SkillUp est une application web monopage React 19 qui aide les étudiants en informatique à <b>trouver des ouvrages</b> (Open Library), <b>garder des favoris</b>, <b>planifier leurs révisions</b> avec des échéances et <b>poser leurs questions à un assistant IA</b> (Google Gemini). Elle fonctionne entièrement dans le navigateur et enregistre ses données dans le <code>localStorage</code>.</p>
-<div class="callout">Les bases techniques sont solides. Le lint ne signale aucune erreur, les <b>100 tests automatisés passent</b> et les pages se chargent à la demande. Les données enregistrées sont validées, les appels réseau sont annulables et relancés une fois en cas d'échec, un catalogue hors ligne prend le relais et l'accessibilité est réellement travaillée. Les principales faiblesses sont le <b>périmètre</b> (beaucoup de fonctions annexes autour d'un cœur de 6 routes), le <b>système de traduction</b> (du français apparaît en anglais et en arabe) et une <b>dette d'architecture</b> (fichiers très longs, données partagées sans propriétaire unique).</div>
-<p>Au cours de cet audit, <b>10 améliorations</b> ont été réalisées et vérifiées (section 6). Une feuille de route priorisée conclut le rapport (section 7).</p>
+<!-- ============ 1. INTRODUCTION ============ -->
+<h2><span class="num">1</span>Introduction et objectifs</h2>
+<p>Un étudiant en informatique jongle entre des ressources dispersées, des échéances de révision et des questions qui restent sans réponse. <b>SkillUp</b> réunit ces trois besoins dans une seule application web : <b>trouver des ouvrages</b> (Open Library), <b>garder ses favoris</b>, <b>planifier ses révisions</b> et <b>poser ses questions à un assistant IA</b> (Google Gemini).</p>
+<p>L'application fonctionne entièrement dans le navigateur, sans serveur : les données de l'étudiant sont enregistrées dans le <code>localStorage</code> de son appareil.</p>
+<div class="callout"><b>Objectifs pédagogiques visés :</b> composants fonctionnels et hooks (<code>useState</code>, <code>useEffect</code>, hooks personnalisés), routage avec <code>react-router-dom</code>, flux de données par props, état immuable, appels HTTP asynchrones avec gestion d'erreurs, persistance locale et intégration d'une API d'IA.</div>
 
-<h2>2. Présentation du produit</h2>
+<!-- ============ 2. FONCTIONNALITÉS ============ -->
+<h2><span class="num">2</span>Fonctionnalités</h2>
 <table>
-  <tr><th style="width:24%">Page</th><th>Ce que l'étudiant peut faire</th></tr>
-  <tr><td>Accueil <code>/</code></td><td>Tableau de bord : prochaine échéance, progression, favoris, recherche rapide, minuteur Focus, quiz éclair, « Reprendre mon apprentissage ».</td></tr>
-  <tr><td>Ressources <code>/ressources</code></td><td>Recherche Open Library par mot-clé et domaine, tri, « Charger plus », catalogue de secours hors ligne ; fiches de cours par sujet (<code>?fiche=</code>).</td></tr>
-  <tr><td>Fiche ouvrage <code>/ressources/:id</code></td><td>Détails du livre, ajout aux favoris, « Planifier une révision », « Étudier avec l'Assistant IA », sujets associés.</td></tr>
-  <tr><td>Favoris <code>/favoris</code></td><td>Ouvrages enregistrés, annulation après un retrait, planification d'une révision par ouvrage.</td></tr>
-  <tr><td>Révisions <code>/revisions</code></td><td>Créer, modifier, terminer et supprimer des tâches ; filtres par statut et par échéance ; barre de progression ; annulation.</td></tr>
-  <tr><td>Assistant IA <code>/assistant</code></td><td>Discussion avec Gemini, projets, historique, commandes « / », fichier joint et dictée, « Studio » avec 10 formats générés (quiz, flashcards, diapositives, carte mentale…).</td></tr>
+  <thead><tr><th style="width:22%">Module et route</th><th>Ce que l'étudiant peut faire</th></tr></thead>
+  <tr><td><b>Module 5 · Accueil</b><br><code>/</code></td><td>Tableau de bord : prochaine échéance, progression des révisions, favoris récents, recherche rapide et reprise de l'apprentissage.</td></tr>
+  <tr><td><b>Module 1 · Catalogue</b><br><code>/ressources</code></td><td>Recherche Open Library par mot-clé et par domaine, tri, « Charger plus », états de chargement et d'erreur, catalogue de secours hors ligne.</td></tr>
+  <tr><td><b>Module 1 · Fiche ouvrage</b><br><code>/ressources/:id</code></td><td>Détails du livre, ajout aux favoris, « Planifier une révision », « Étudier avec l'Assistant IA », sujets associés.</td></tr>
+  <tr><td><b>Module 2 · Favoris</b><br><code>/favoris</code></td><td>Liste des ouvrages enregistrés, retrait avec possibilité d'annuler, planification d'une révision par ouvrage.</td></tr>
+  <tr><td><b>Module 3 · Révisions</b><br><code>/revisions</code></td><td>Formulaire contrôlé avec validation (titre obligatoire, échéance valide et non passée) ; modifier, terminer, supprimer avec annulation ; filtres par statut et échéance ; barre de progression.</td></tr>
+  <tr><td><b>Module 4 · Assistant IA</b><br><code>/assistant</code></td><td>Question à Gemini, réponse affichée en texte brut dans un encadré, bouton désactivé si le champ est vide, indicateur de chargement, messages d'erreur clairs (y compris sans clé API), historique des conversations.</td></tr>
 </table>
-<p><b>Transversal :</b> 3 langues (FR / EN / AR avec affichage de droite à gauche), thèmes sombre et clair, barre d'onglets mobile sous 576 px, page 404.</p>
+<p><b>Transversal :</b> barre de navigation avec <code>NavLink</code>, barre d'onglets sur mobile (moins de 576 px), page 404, thèmes sombre et clair, interface en français, anglais et arabe.</p>
 
-<h2>3. Pile technique et architecture</h2>
-<div class="grid2">
-  <div><h3>Technologies</h3><ul>
-    <li>React 19 + React Router 7, Vite 8 (Rolldown)</li>
-    <li>Bootstrap 5.3 (grille et utilitaires) + 8 feuilles de style maison</li>
-    <li>Axios pour Open Library et Gemini</li>
-    <li>Vitest 5 + Testing Library + jsdom ; oxlint</li>
+<!-- ============ 3. ARCHITECTURE ============ -->
+<h2><span class="num">3</span>Architecture</h2>
+<div class="flow">
+  <div class="box"><b>Pages</b>6 routes chargées à la demande, chacune protégée par une limite d'erreur.</div>
+  <div class="arrow">→</div>
+  <div class="box"><b>App (état)</b>Favoris et tâches dans <code>App.jsx</code> via <code>useLocalStorage</code>, transmis par props.</div>
+  <div class="arrow">→</div>
+  <div class="box"><b>Services</b><code>openLibraryService</code> et <code>aiService</code>, appels Axios isolés de l'interface.</div>
+  <div class="arrow">→</div>
+  <div class="box"><b>Sources</b>Open Library, Google Gemini, <code>localStorage</code>, catalogue hors ligne.</div>
+</div>
+<div class="grid3">
+  <div class="card"><h3>Arborescence</h3><ul>
+    <li><code>src/pages</code> : 6 pages</li>
+    <li><code>src/components</code> : ≈ 55 composants</li>
+    <li><code>src/services</code> : 2 services</li>
+    <li><code>src/hooks</code> : hooks personnalisés</li>
+    <li><code>src/styles</code> : CSS global</li>
   </ul></div>
-  <div><h3>Taille</h3><ul>
-    <li>≈ 43 000 lignes dans <code>src/</code></li>
-    <li>6 pages, ≈ 55 composants, 4 hooks, 2 services</li>
-    <li>13 fichiers de test, 100 tests</li>
-    <li>Build de production en ≈ 0,5 s</li>
+  <div class="card"><h3>Gestion de l'état</h3><ul>
+    <li>État métier dans <code>App.jsx</code></li>
+    <li>Données et callbacks par props</li>
+    <li>Mises à jour immuables (<code>map</code>, <code>filter</code>, décomposition)</li>
+    <li>Pas de Context pour les données métier</li>
+  </ul></div>
+  <div class="card"><h3>Robustesse</h3><ul>
+    <li>Limite d'erreur par route</li>
+    <li>Données validées à la lecture</li>
+    <li>Requêtes annulables</li>
+    <li>Synchronisation entre onglets</li>
+    <li>Alerte si stockage saturé</li>
   </ul></div>
 </div>
-<h3>Organisation</h3>
-<ul>
-  <li><b>État :</b> <code>App</code> gère les favoris, les tâches, le thème et le minuteur Focus avec <code>useLocalStorage</code>, qui valide les données à la lecture et les synchronise entre onglets. Ces données sont transmises à chaque page par props.</li>
-  <li><b>Services :</b> <code>openLibraryService</code> gère le cache, la fusion des requêtes identiques, les nouvelles tentatives, la mémoire des pannes et le catalogue de secours. <code>aiService</code> gère les appels Gemini avec une nouvelle tentative, le JSON structuré du Studio et des messages d'erreur lisibles.</li>
-  <li><b>Traduction :</b> le français est la langue source. <code>withLocalization</code> parcourt le JSX de chaque composant et remplace les textes français par les entrées des dictionnaires. Les dictionnaires EN et AR (≈ 190 Ko chacun) sont chargés à la demande.</li>
-  <li><b>Robustesse :</b> chaque route a sa propre limite d'erreur (error boundary), une route 404 existe, les appels réseau sont annulables et un bandeau prévient si le stockage est saturé.</li>
-</ul>
 
-<h2 class="pb">4. Méthode d'audit</h2>
-<ul>
-  <li>Lecture de la structure de l'application, de la traduction, des services, des hooks, de toutes les pages et des principaux composants.</li>
-  <li>Exécution de <code>npm run check</code> (lint, tests, build) et analyse des fichiers produits par le build.</li>
-  <li>Parcours de chaque scénario utilisateur dans un vrai navigateur : FR / EN / AR, thèmes sombre et clair, 1024 px et 375 px, avec et sans clé IA.</li>
-  <li>Mesure du contraste, du focus clavier, de la taille de la page et de ce que chaque page télécharge ; comparaison avec la charte graphique (<i>Brand identity v3.0</i>).</li>
-</ul>
-
-<h2>5. Résultats de l'audit</h2>
-<h3>5.1 Tableau des notes</h3>
+<!-- ============ 4. CHOIX TECHNIQUES ============ -->
+<h2><span class="num">4</span>Choix techniques</h2>
 <table>
-  <tr><th>Domaine</th><th style="width:22%">Note /10</th><th>Raison principale</th></tr>
-  <tr><td>Produit et périmètre</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Parcours principal solide, noyé sous de nombreuses fonctions annexes</td></tr>
-  <tr><td>Routes et navigation</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Fiches sujet cachées dans <code>/ressources?fiche=</code> ; destination du bouton « Retour » perdue au rechargement</td></tr>
-  <tr><td>Expérience et parcours</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>Annulation et focus bien gérés ; première visite et hiérarchie de l'accueil faibles</td></tr>
-  <tr><td>Design visuel</td><td><span class="bar-bg"><span class="bar" style="width:70px"></span></span> <span class="score">7</span></td><td>Interface verre soignée, mais plus chargée que le « calme et lisible » de la charte</td></tr>
-  <tr><td>Identité de marque</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6 → 7</span></td><td>Logo et accroche corrigés ; quelques « vous » et libellés anglais restants</td></tr>
-  <tr><td>Traduction (i18n)</td><td><span class="bar-bg"><span class="bar" style="width:30px"></span></span> <span class="score">3</span></td><td>La traduction par correspondance de texte laisse passer du français ; dates toujours en français</td></tr>
-  <tr><td>Accessibilité</td><td><span class="bar-bg"><span class="bar" style="width:70px"></span></span> <span class="score">7 → 8</span></td><td>Contraste AA, focus visible, annonces vocales ; lien d'évitement et titres de page ajoutés</td></tr>
-  <tr><td>Architecture et état</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Props transmises sur plusieurs niveaux, certaines données écrites à deux endroits, clés de stockage dispersées</td></tr>
-  <tr><td>Qualité du code</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>Code défensif et commenté, mais fichiers de plus de 1 000 lignes et noms mêlant français et anglais</td></tr>
-  <tr><td>Données et contenu</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Règle de catégorie trop littérale, sujets bruités, contenu des cours stocké en JavaScript</td></tr>
-  <tr><td>Performance</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6 → 7</span></td><td>Pages chargées à la demande ; la fiche ouvrage ne télécharge plus le contenu des cours</td></tr>
-  <tr><td>Sécurité et confidentialité</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>SVG et fichiers bien traités ; clé API dans le code envoyé au navigateur ; mention de confidentialité ajoutée</td></tr>
-  <tr><td>Tests</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>100 tests au vert ; accueil, assistant et couverture de la traduction non testés</td></tr>
-  <tr><td>Documentation et dépôt</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Nombreux documents à la racine, avec des doublons dans <code>nv/</code></td></tr>
-</table>
-<p class="small">« a → b » indique la note avant → après les améliorations réalisées pendant cet audit.</p>
-
-<h3>5.2 Points forts</h3>
-<ul>
-  <li><b>Outillage :</b> 0 avertissement de lint, 100 / 100 tests, build rapide, routes découpées en fichiers séparés.</li>
-  <li><b>Persistance :</b> données validées à la lecture (<code>sanitizeFavoris</code>, <code>sanitizeTaches</code>) et synchronisées entre onglets.</li>
-  <li><b>Robustesse :</b> pour Open Library, message « lent » à 4 s, puis catalogue hors ligne à 8 s, puis nouvelle vérification automatique ; pour Gemini, une nouvelle tentative en cas d'erreur serveur.</li>
-  <li><b>Accessibilité :</b> contraste de 7 à 8,4 : 1 en thème sombre, contour de focus visible, annonces <code>aria-live</code>, focus replacé après une suppression, annulation possible, réglage « réduire les animations » respecté.</li>
-  <li><b>Sécurité :</b> les SVG générés par l'IA sont nettoyés et affichés uniquement via <code>&lt;img src="data:…"&gt;</code> ; aucune injection de HTML brut ; pièces jointes limitées à 50 Ko de texte.</li>
-</ul>
-
-<h3>5.3 Problèmes principaux</h3>
-<table>
-  <tr><th style="width:10%">Niveau</th><th style="width:28%">Problème</th><th>Détail et recommandation</th></tr>
-  <tr><td>Élevé</td><td>Clé API Gemini dans le code envoyé au navigateur</td><td>Vite copie toute variable <code>VITE_*</code> dans le JavaScript envoyé au navigateur. Acceptable pour une démo locale ; ne jamais déployer avec une clé. Ajouter un petit relais côté serveur.</td></tr>
-  <tr><td>Élevé</td><td>La traduction laisse passer du français</td><td>Le texte français sert de clé : les phrases construites avec des variables, les dates et les annonces pour lecteurs d'écran restent en français en EN/AR. À reconstruire avec des clés de messages, <code>Intl.PluralRules</code> et <code>Intl.DateTimeFormat</code>.</td></tr>
-  <tr><td>Moyen</td><td>Périmètre trop large</td><td>10 formats Studio, statistiques Focus, quiz éclair, radar et fiches de cours ajoutent du risque à un cœur de 6 routes. Les rendre secondaires ou les retirer.</td></tr>
-  <tr><td>Moyen</td><td>Fichiers très longs</td><td><code>helpers.js</code> 1 356 lignes, <code>Home.jsx</code> 1 055, <code>Assistant.jsx</code> 981 (20 <code>useState</code>). Découper par domaine et en hooks personnalisés.</td></tr>
-  <tr><td>Moyen</td><td>Gestion de l'état</td><td>Props transmises sur plusieurs niveaux ; <code>skillup_subject_progress</code> écrit par deux hooks indépendants ; clés de stockage dispersées dans les services. Utiliser des contextes partagés, avec un seul propriétaire par clé.</td></tr>
-  <tr><td>Moyen</td><td>Route sujet cachée</td><td>La fiche de cours est servie par <code>/ressources?fiche=</code> et garde le chemin de retour dans l'état de navigation, perdu au rechargement. Lui donner sa route <code>/sujets/:slug</code>.</td></tr>
-  <tr><td>Moyen</td><td>Qualité des données du catalogue</td><td>La règle de catégorie exige une correspondance exacte, d'où des livres célèbres classés « Général » ; des tags bruts comme <code>open_syllabus_project</code> et un même sujet en plusieurs langues s'affichent ; seul le premier auteur apparaît.</td></tr>
-  <tr><td>Moyen</td><td>Première visite</td><td>Un nouvel utilisateur voit quatre compteurs à zéro, une carte vide et trois boutons d'action concurrents. Les remplacer par une carte « Pour commencer ».</td></tr>
-  <tr><td>Faible</td><td>Bruit visuel</td><td>Six couches d'arrière-plan animées, alors que la charte promet une interface calme et lisible. Garder une seule couche d'ambiance.</td></tr>
-  <tr><td>Faible</td><td>Organisation du dépôt</td><td>8 longs documents à la racine, dupliqués dans <code>nv/</code>, plus un TP d'un autre module. Les déplacer dans <code>docs/</code> et écrire un <code>README.md</code>.</td></tr>
+  <thead><tr><th style="width:22%">Choix</th><th>Justification</th></tr></thead>
+  <tr><td><b>Vite + React</b></td><td>Démarrage et rechargement quasi instantanés ; les pages sont découpées en fichiers chargés à la demande (<code>React.lazy</code>), ce qui allège le premier affichage.</td></tr>
+  <tr><td><b>Axios plutôt que <code>fetch()</code></b></td><td>Erreur levée automatiquement pour les statuts 4xx/5xx, délai maximal (<code>timeout</code>) intégré, conversion JSON et encodage des paramètres automatiques, annulation via <code>AbortController</code>.</td></tr>
+  <tr><td><b>Hook <code>useLocalStorage</code></b></td><td>Un seul endroit pour lire, valider et écrire les données : une donnée corrompue est ignorée au lieu de faire planter l'application, et les onglets ouverts restent synchronisés.</td></tr>
+  <tr><td><b>Service Open Library robuste</b></td><td>Cache des recherches, fusion des requêtes identiques, nouvelle tentative, message « lent » à 4 s puis catalogue hors ligne à 8 s, et nouvelle vérification automatique.</td></tr>
+  <tr><td><b>Clé Gemini dans <code>.env.local</code></b></td><td>Lue via <code>import.meta.env.VITE_AI_API_KEY</code>, jamais écrite dans le code. Sans clé, l'assistant affiche un message clair et désactive l'envoi au lieu d'échouer.</td></tr>
+  <tr><td><b>Bootstrap 5 + CSS global</b></td><td>Grille et utilitaires responsives de Bootstrap ; identité visuelle (couleurs, thèmes, effet verre) centralisée dans des variables CSS.</td></tr>
+  <tr><td><b>Traduction par HOC</b></td><td><code>withLocalization</code> traduit le JSX d'un composant sans modifier son code : un composant devient traduisible en une ligne, et la fonction peut être retirée sans rien casser.</td></tr>
 </table>
 
-<h2 class="pb">6. Améliorations réalisées pendant l'audit</h2>
-<p>Toutes les modifications passent <code>npm run check</code> (lint sans avertissement, <b>100 / 100 tests</b>, build réussi) et ont été vérifiées dans le navigateur.</p>
+<!-- ============ 5. CONFORMITÉ ============ -->
+<h2><span class="num">5</span>Conformité à l'énoncé</h2>
 <table>
-  <tr><th style="width:4%">N°</th><th style="width:30%">Modification</th><th>Effet</th></tr>
-  <tr><td>1</td><td>Logo visible en thème clair</td><td>Les barres blanches du logo disparaissaient sur fond blanc. Un carré foncé (<code>--logo-tile</code>) apparaît désormais derrière elles en thème clair, comme dans la charte.</td></tr>
-  <tr><td>2</td><td>Assistant sans clé API</td><td>La page détecte l'absence de clé dès l'ouverture, affiche un message destiné aux étudiants, désactive l'envoi et n'enregistre plus de conversation en échec. L'indication de configuration n'apparaît que dans la console de développement.</td></tr>
-  <tr><td>3</td><td>Tutoiement cohérent, sans jargon</td><td>Les messages d'erreur, états vides et notes utilisent « tu » ; « localStorage », <code>.env.local</code> et <code>npm run dev</code> n'apparaissent plus dans l'interface. Dictionnaires EN/AR mis à jour.</td></tr>
-  <tr><td>4</td><td>Accord correct dans la barre de progression</td><td>« 0 / 1 tâche terminée » au lieu de « 1 tâches ». La ligne se traduit désormais aussi en anglais et en arabe.</td></tr>
-  <tr><td>5</td><td>Pas d'échéance passée pour une nouvelle tâche</td><td>Le calendrier commence à la date du jour, et une date passée affiche une erreur au lieu de créer une tâche déjà « En retard ».</td></tr>
-  <tr><td>6</td><td>Corrections des tests</td><td>Un test qui ne passait que par hasard (statut de tâche non défini) est corrigé ; les tests ne dépendent plus de la date du jour ; un nouveau test couvre la règle des dates passées.</td></tr>
-  <tr><td>7</td><td>Fiche ouvrage plus rapide</td><td>La fiche ouvrage importait une fonction en passant par le module des cours, ce qui téléchargeait ≈ 85 Ko (compressés) de contenu sur chaque fiche. Elle importe désormais directement le module léger.</td></tr>
-  <tr><td>8</td><td>Titres de page</td><td>L'onglet du navigateur affiche « Mes favoris · SkillUp », « Accueil · SkillUp »… (traduits), ce qui aide l'historique, les marque-pages et les lecteurs d'écran.</td></tr>
-  <tr><td>9</td><td>Lien d'évitement</td><td>« Aller au contenu » apparaît au premier appui sur Tab et permet de passer directement au contenu, sans parcourir la navigation.</td></tr>
-  <tr><td>10</td><td>Marque et confidentialité</td><td>L'accueil s'ouvre sur l'accroche de la charte « Apprends, étape par étape. » et « Apprendre · Organiser · Progresser ». L'assistant précise que les questions et fichiers joints sont envoyés à Google Gemini.</td></tr>
+  <thead><tr><th>Exigence</th><th>Mise en œuvre</th><th style="width:11%">État</th></tr></thead>
+  <tr><td>Vite, React 18+, composants fonctionnels uniquement</td><td>Vite 8, React 19. Seule exception : <code>ErrorBoundary</code>, car React n'offre pas de hook pour capturer les erreurs d'affichage ; tous les autres composants sont fonctionnels.</td><td><span class="tag md">Exception justifiée</span></td></tr>
+  <tr><td>Routage avec <code>react-router-dom</code>, 6 routes</td><td><code>/</code>, <code>/ressources</code>, <code>/ressources/:id</code>, <code>/favoris</code>, <code>/revisions</code>, <code>/assistant</code> + page 404</td><td><span class="tag ok">Respecté</span></td></tr>
+  <tr><td>Requêtes HTTP avec <code>fetch()</code> ou Axios</td><td>Axios dans <code>src/services</code></td><td><span class="tag ok">Respecté</span></td></tr>
+  <tr><td>Persistance locale</td><td><code>localStorage</code> via <code>useLocalStorage</code>, clés déclarées dans <code>constants.js</code></td><td><span class="tag ok">Respecté</span></td></tr>
+  <tr><td>Flux de données par props, pas de gestionnaire d'état externe</td><td>Favoris et tâches dans <code>App.jsx</code>, transmis par props</td><td><span class="tag ok">Respecté</span></td></tr>
+  <tr><td>Listes avec <code>key</code> stable</td><td>Identifiants des ouvrages et des tâches, jamais l'index</td><td><span class="tag ok">Respecté</span></td></tr>
+  <tr><td>Clé API jamais écrite en dur</td><td><code>.env.local</code> non livré, <code>.env.example</code> fourni</td><td><span class="tag ok">Respecté</span></td></tr>
+  <tr><td>Arborescence <code>components</code>, <code>pages</code>, <code>services</code>, <code>styles</code></td><td>Respectée, avec en plus <code>hooks</code>, <code>utils</code>, <code>i18n</code>, <code>data</code></td><td><span class="tag ok">Respecté</span></td></tr>
+  <tr><td>Livrables : archive sans <code>node_modules</code>, <code>dist</code>, <code>.env.local</code> ; <code>README.txt</code></td><td>Archive nettoyée ; <code>README.txt</code> à la racine</td><td><span class="tag ok">Respecté</span></td></tr>
 </table>
 
-<h2>7. Feuille de route</h2>
-<h3>À reconstruire</h3>
-<ul>
-  <li><b>Traduction</b> (1 à 2 jours) : clés de messages et <code>t(id, params)</code> avec les pluriels et les dates <code>Intl</code>. Conserver les traductions existantes. Ajouter un test qui échoue si du français apparaît sur les pages EN/AR.</li>
-  <li><b>Page d'accueil</b> : la recentrer sur « que dois-je réviser maintenant ? » et déplacer les statistiques, le radar et le carrousel ailleurs.</li>
-</ul>
-<h3>À affiner</h3>
-<ul>
-  <li>Donner aux fiches sujet leur propre route (<code>/sujets/:slug</code>) et garder le chemin de retour dans l'URL.</li>
-  <li>Découper <code>Assistant.jsx</code> en hooks et <code>helpers.js</code> par domaine ; ajouter des contextes partagés pour les favoris et les tâches.</li>
-  <li>Données du catalogue : correspondance de catégorie plus souple, nettoyage des tags, tous les auteurs.</li>
-  <li>Passer le contenu des cours de JavaScript à du JSON chargé à la demande ; n'embarquer que les parties de Bootstrap utilisées.</li>
-  <li>Garder une seule couche d'arrière-plan animée.</li>
-</ul>
-<h3>À ajouter ou retirer</h3>
-<ul>
-  <li>Avant tout déploiement public : un relais Gemini côté serveur et un bouton « Effacer mes données ».</li>
-  <li>Une carte « Pour commencer » à la première visite ; le bouton Focus devrait ouvrir le minuteur, pas le lancer.</li>
-  <li>Garder 3 formats Studio (résumé, quiz, flashcards) et rendre les autres secondaires ou les retirer.</li>
-  <li>Déplacer les documents dans <code>docs/</code> et écrire un <code>README.md</code> avec des captures d'écran.</li>
-</ul>
+<!-- ============ 6. COMPLÉMENTS ============ -->
+<h2><span class="num">6</span>Fonctionnalités complémentaires</h2>
+<p>Quelques fonctions dépassent le cadre de l'énoncé. Elles sont isolées du parcours exigé et peuvent être retirées sans effet sur le reste. Le détail figure dans <code>ECARTS_ASSUMES.md</code>.</p>
+<div class="grid2">
+  <ul>
+    <li><b>Traduction FR / EN / AR</b>, avec affichage de droite à gauche pour l'arabe ; dictionnaires chargés seulement si une autre langue est choisie.</li>
+    <li><b>Thème clair</b> en plus du thème sombre par défaut, sans flash au chargement.</li>
+    <li><b>Identité orange</b> issue des maquettes du binôme, à la place du violet suggéré.</li>
+  </ul>
+  <ul>
+    <li><b>Studio de l'assistant</b> (quiz, flashcards, carte mentale…) : ouvert seulement sur demande ; la réponse par défaut reste le texte brut exigé.</li>
+    <li><b>Fiches de cours par sujet</b>, affichées dans <code>/ressources?fiche=</code> pour ne pas ajouter de route.</li>
+    <li><b>Minuteur de concentration</b> et quiz éclair sur l'accueil.</li>
+  </ul>
+</div>
 
-<h2>8. Conclusion</h2>
-<p>SkillUp démontre de solides bases React : formulaires contrôlés, hooks personnalisés, découpage du code, limites d'erreur, persistance validée et accessibilité soignée. Le parcours d'étude principal (rechercher → enregistrer → planifier → terminer) fonctionne bien. Les meilleurs investissements à venir relèvent de la <b>concentration</b> plutôt que de nouvelles fonctions : reconstruire la traduction, simplifier l'accueil et sécuriser l'intégration de l'IA avant tout déploiement.</p>
-<p class="small">Constats détaillés avec références aux fichiers et aux lignes : <code>AUDIT_CRITIQUE_2026-12-05.md</code> et <code>AUDIT_CRITIQUE_V2_2026-12-05.md</code> à la racine du dépôt (en anglais).</p>
+<!-- ============ 7. QUALITÉ ============ -->
+<h2><span class="num">7</span>Qualité et tests</h2>
+<div class="grid2">
+  <div class="card"><h3>Tests automatisés</h3>
+    <p><code>npm run check</code> enchaîne l'analyse du code (oxlint), les tests et le build de production.</p>
+    <ul>
+      <li>Analyse du code : 0 avertissement</li>
+      <li>Vitest + Testing Library : 13 fichiers, <b>100 tests au vert</b></li>
+      <li>Build de production réussi en ≈ 0,5 s</li>
+    </ul>
+  </div>
+  <div class="card"><h3>Accessibilité</h3>
+    <ul>
+      <li>Contraste conforme AA (7 à 8,4 : 1 en thème sombre)</li>
+      <li>Contour de focus visible, lien « Aller au contenu »</li>
+      <li>Annonces pour lecteurs d'écran (<code>aria-live</code>)</li>
+      <li>Titre de page propre à chaque route</li>
+      <li>Réglage « réduire les animations » respecté</li>
+    </ul>
+  </div>
+</div>
+<h3>Recette manuelle</h3>
+<table>
+  <thead><tr><th style="width:22%">Zone</th><th>Scénario vérifié dans le navigateur</th><th style="width:11%">Résultat</th></tr></thead>
+  <tr><td>Navigation</td><td>Les 6 pages, la fiche de cours, les boutons « Chercher », « Planifier une révision » et « Retour ».</td><td><span class="tag ok">Validé</span></td></tr>
+  <tr><td>Révisions</td><td>Ajout, modification, changement de statut, suppression puis « Rétablir », filtres, progression, refus d'une échéance passée.</td><td><span class="tag ok">Validé</span></td></tr>
+  <tr><td>Catalogue et favoris</td><td>Recherche, fiche ouvrage, ajout et retrait de favoris, états vides, catalogue hors ligne.</td><td><span class="tag ok">Validé</span></td></tr>
+  <tr><td>Assistant sans clé</td><td>Message clair, bouton d'envoi désactivé, aucune conversation en échec enregistrée.</td><td><span class="tag ok">Validé</span></td></tr>
+  <tr><td>Liens internes</td><td>85 liens parcourus sur l'ensemble des pages, aucun lien cassé, aucune erreur dans la console.</td><td><span class="tag ok">Validé</span></td></tr>
+</table>
+
+<!-- ============ 8. LIMITES ============ -->
+<h2><span class="num">8</span>Limites connues et perspectives</h2>
+<table>
+  <thead><tr><th style="width:24%">Limite</th><th>Explication</th><th style="width:30%">Piste d'amélioration</th></tr></thead>
+  <tr><td>Clé API visible côté navigateur</td><td>Toute variable <code>VITE_</code> est intégrée au code envoyé au navigateur. C'est acceptable dans ce projet sans backend.</td><td>En production : faire passer l'appel par un serveur intermédiaire qui garde la clé.</td></tr>
+  <tr><td>Traduction incomplète</td><td>Le HOC ne traduit que le texte écrit directement dans le JSX : quelques phrases construites avec des variables et les dates restent en français.</td><td>Passer à des clés de messages et aux API <code>Intl</code> pour les pluriels et les dates.</td></tr>
+  <tr><td>Données d'Open Library</td><td>Les catégories et les sujets viennent de l'API et sont parfois imprécis. Les étiquettes techniques sont déjà filtrées.</td><td>Correspondance de catégorie plus souple, affichage de tous les auteurs.</td></tr>
+  <tr><td>Taille de certains fichiers</td><td>La page Assistant et le fichier d'utilitaires dépassent 1 000 lignes.</td><td>Découper en hooks personnalisés et en modules par domaine.</td></tr>
+  <tr><td>Dictée vocale</td><td>Dépend du navigateur (Web Speech API) et de l'autorisation du micro.</td><td>Message d'aide si le navigateur ne la prend pas en charge (déjà en place).</td></tr>
+</table>
+
+<!-- ============ 9. INSTALLATION ============ -->
+<h2><span class="num">9</span>Installation et lancement</h2>
+<div class="grid2">
+  <div class="card"><h3>Lancer l'application</h3>
+    <p>Prérequis : Node.js 20.19 minimum (exigé par Vite), 22 LTS recommandé.</p>
+    <p><code>npm install</code> puis <code>npm run dev</code>, et ouvrir <code>http://localhost:5173</code>.</p>
+    <p><code>npm run check</code> lance l'analyse du code, les tests et le build.</p>
+  </div>
+  <div class="card"><h3>Activer l'assistant IA</h3>
+    <p>Copier <code>.env.example</code> en <code>.env.local</code>, créer une clé gratuite sur Google AI Studio et la coller après <code>VITE_AI_API_KEY=</code>.</p>
+    <p class="small">Vite ne relit pas ce fichier à chaud : arrêter le serveur (Ctrl+C) puis relancer <code>npm run dev</code>.</p>
+  </div>
+</div>
+
+<!-- ============ 10. CONCLUSION ============ -->
+<h2><span class="num">10</span>Conclusion</h2>
+<p>SkillUp couvre les cinq modules demandés dans les six routes prévues : catalogue, favoris, révisions, assistant IA et navigation. Le projet nous a permis de mettre en pratique les notions centrales de React : composants fonctionnels, hooks personnalisés, formulaires contrôlés, état immuable transmis par props, routage, appels asynchrones avec gestion d'erreurs et persistance locale.</p>
+<p>Nous avons aussi accordé une place importante à la robustesse (fonctionnement hors ligne, données validées, erreurs explicites), à l'accessibilité et aux tests. Les pistes de la section 8 indiquent comment l'application pourrait évoluer vers une version de production.</p>
 
 </body>
 </html>
