@@ -27,6 +27,9 @@ function SkillUpLogo({ size = 32, className = '' }) {
           <stop offset="1" stopColor="#FF6B2C" stopOpacity="0" />
         </radialGradient>
       </defs>
+      {/* Fond plein du carré : transparent en thème sombre, encre foncée en thème clair
+          (variable --logo-tile), sinon les barres blanches disparaissent sur fond clair */}
+      <rect width="120" height="120" rx="34" style={{ fill: 'var(--logo-tile, transparent)' }} />
       <rect width="120" height="120" rx="34" fill={`url(#${glassId})`} />
       <rect
         x="1"

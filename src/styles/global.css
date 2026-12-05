@@ -75,6 +75,8 @@
   --text-muted: #5d626d;
   --text-subtle: #595e6a;
   --snow: #ffffff;
+  /* Carré du logo : les barres sont blanches, il leur faut un fond foncé en thème clair */
+  --logo-tile: #20232a;
   --mint: #167a5b;
   --amber: #946000;
   --error-ink: #a44314;
@@ -538,4 +540,22 @@ body {
   background-color: var(--accent-500);
   margin-inline-start: 2px;
   vertical-align: baseline;
+}
+
+/* Lien d'évitement « Aller au contenu » : apparaît en haut à gauche quand il reçoit le focus */
+.skip-link:focus {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 2000;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--accent-500);
+  color: #0e0f11;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+#main-content:focus {
+  outline: none;
 }

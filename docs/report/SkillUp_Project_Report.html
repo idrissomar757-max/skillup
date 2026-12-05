@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>SkillUp — Rapport de projet</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #20232a; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { color: #0e0f11; line-height: 1.25; }
+  h2 { font-size: 15pt; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #ff6b2c; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 14px 0 6px; page-break-after: avoid; }
+  p { margin: 6px 0; }
+  ul { margin: 6px 0 6px 18px; padding: 0; }
+  li { margin: 2px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #e1e3e8; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #fff1ea; color: #8f3511; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .logo { width: 64px; height: 64px; border-radius: 18px; background: #20232a; position: relative; margin-bottom: 26px; }
+  .logo i { position: absolute; bottom: 13px; width: 10px; border-radius: 5px; background: #fff; }
+  .logo b { position: absolute; top: 9px; right: 11px; width: 11px; height: 11px; border-radius: 50%; background: #ff6b2c; }
+  .eyebrow { letter-spacing: .18em; text-transform: uppercase; font-size: 9pt; color: #5d626d; }
+  .cover h1 { font-size: 40pt; margin: 10px 0 6px; letter-spacing: -.02em; }
+  .cover h1 span { color: #ff6b2c; }
+  .cover .sub { font-size: 13pt; color: #5d626d; max-width: 140mm; }
+  .meta { margin-top: 40px; font-size: 10pt; color: #20232a; }
+  .meta div { margin: 3px 0; }
+  .callout { background: #fff7f1; border-left: 4px solid #ff6b2c; padding: 8px 12px; margin: 10px 0; }
+  .score { font-weight: 700; }
+  .bar { display: inline-block; height: 8px; border-radius: 4px; background: #ff6b2c; vertical-align: middle; }
+  .bar-bg { display: inline-block; width: 100px; height: 8px; border-radius: 4px; background: #eceef2; vertical-align: middle; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+  .small { font-size: 9pt; color: #5d626d; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="logo"><i style="left:13px;height:15px"></i><i style="left:27px;height:24px"></i><i style="left:41px;height:33px"></i><b></b></div>
+  <div class="eyebrow">Apprendre · Organiser · Progresser</div>
+  <h1>Skill<span>Up</span></h1>
+  <div class="sub">Rapport de projet : présentation, architecture, audit technique, améliorations réalisées et feuille de route de l'application React d'accompagnement des étudiants en informatique.</div>
+  <div class="meta">
+    <div><b>Module :</b> Frameworks Web (React.js), IIT, 3ème Licence GLSI, 2026–2027</div>
+    <div><b>Binôme :</b> Omar IDRISS · Khaled MNEJJA</div>
+    <div><b>Dépôt :</b> github.com/idrissomar757-max/skillup (branche <code>main</code>, commit de base <code>29280e5</code>)</div>
+    <div><b>Date du rapport :</b> 5 décembre 2026</div>
+  </div>
+</section>
+
+<h2>1. Synthèse</h2>
+<p>SkillUp est une application web monopage React 19 qui aide les étudiants en informatique à <b>trouver des ouvrages</b> (Open Library), <b>garder des favoris</b>, <b>planifier leurs révisions</b> avec des échéances et <b>poser leurs questions à un assistant IA</b> (Google Gemini). Elle fonctionne entièrement dans le navigateur et enregistre ses données dans le <code>localStorage</code>.</p>
+<div class="callout">Les bases techniques sont solides. Le lint ne signale aucune erreur, les <b>100 tests automatisés passent</b> et les pages se chargent à la demande. Les données enregistrées sont validées, les appels réseau sont annulables et relancés une fois en cas d'échec, un catalogue hors ligne prend le relais et l'accessibilité est réellement travaillée. Les principales faiblesses sont le <b>périmètre</b> (beaucoup de fonctions annexes autour d'un cœur de 6 routes), le <b>système de traduction</b> (du français apparaît en anglais et en arabe) et une <b>dette d'architecture</b> (fichiers très longs, données partagées sans propriétaire unique).</div>
+<p>Au cours de cet audit, <b>10 améliorations</b> ont été réalisées et vérifiées (section 6). Une feuille de route priorisée conclut le rapport (section 7).</p>
+
+<h2>2. Présentation du produit</h2>
+<table>
+  <tr><th style="width:24%">Page</th><th>Ce que l'étudiant peut faire</th></tr>
+  <tr><td>Accueil <code>/</code></td><td>Tableau de bord : prochaine échéance, progression, favoris, recherche rapide, minuteur Focus, quiz éclair, « Reprendre mon apprentissage ».</td></tr>
+  <tr><td>Ressources <code>/ressources</code></td><td>Recherche Open Library par mot-clé et domaine, tri, « Charger plus », catalogue de secours hors ligne ; fiches de cours par sujet (<code>?fiche=</code>).</td></tr>
+  <tr><td>Fiche ouvrage <code>/ressources/:id</code></td><td>Détails du livre, ajout aux favoris, « Planifier une révision », « Étudier avec l'Assistant IA », sujets associés.</td></tr>
+  <tr><td>Favoris <code>/favoris</code></td><td>Ouvrages enregistrés, annulation après un retrait, planification d'une révision par ouvrage.</td></tr>
+  <tr><td>Révisions <code>/revisions</code></td><td>Créer, modifier, terminer et supprimer des tâches ; filtres par statut et par échéance ; barre de progression ; annulation.</td></tr>
+  <tr><td>Assistant IA <code>/assistant</code></td><td>Discussion avec Gemini, projets, historique, commandes « / », fichier joint et dictée, « Studio » avec 10 formats générés (quiz, flashcards, diapositives, carte mentale…).</td></tr>
+</table>
+<p><b>Transversal :</b> 3 langues (FR / EN / AR avec affichage de droite à gauche), thèmes sombre et clair, barre d'onglets mobile sous 576 px, page 404.</p>
+
+<h2>3. Pile technique et architecture</h2>
+<div class="grid2">
+  <div><h3>Technologies</h3><ul>
+    <li>React 19 + React Router 7, Vite 8 (Rolldown)</li>
+    <li>Bootstrap 5.3 (grille et utilitaires) + 8 feuilles de style maison</li>
+    <li>Axios pour Open Library et Gemini</li>
+    <li>Vitest 5 + Testing Library + jsdom ; oxlint</li>
+  </ul></div>
+  <div><h3>Taille</h3><ul>
+    <li>≈ 43 000 lignes dans <code>src/</code></li>
+    <li>6 pages, ≈ 55 composants, 4 hooks, 2 services</li>
+    <li>13 fichiers de test, 100 tests</li>
+    <li>Build de production en ≈ 0,5 s</li>
+  </ul></div>
+</div>
+<h3>Organisation</h3>
+<ul>
+  <li><b>État :</b> <code>App</code> gère les favoris, les tâches, le thème et le minuteur Focus avec <code>useLocalStorage</code>, qui valide les données à la lecture et les synchronise entre onglets. Ces données sont transmises à chaque page par props.</li>
+  <li><b>Services :</b> <code>openLibraryService</code> gère le cache, la fusion des requêtes identiques, les nouvelles tentatives, la mémoire des pannes et le catalogue de secours. <code>aiService</code> gère les appels Gemini avec une nouvelle tentative, le JSON structuré du Studio et des messages d'erreur lisibles.</li>
+  <li><b>Traduction :</b> le français est la langue source. <code>withLocalization</code> parcourt le JSX de chaque composant et remplace les textes français par les entrées des dictionnaires. Les dictionnaires EN et AR (≈ 190 Ko chacun) sont chargés à la demande.</li>
+  <li><b>Robustesse :</b> chaque route a sa propre limite d'erreur (error boundary), une route 404 existe, les appels réseau sont annulables et un bandeau prévient si le stockage est saturé.</li>
+</ul>
+
+<h2 class="pb">4. Méthode d'audit</h2>
+<ul>
+  <li>Lecture de la structure de l'application, de la traduction, des services, des hooks, de toutes les pages et des principaux composants.</li>
+  <li>Exécution de <code>npm run check</code> (lint, tests, build) et analyse des fichiers produits par le build.</li>
+  <li>Parcours de chaque scénario utilisateur dans un vrai navigateur : FR / EN / AR, thèmes sombre et clair, 1024 px et 375 px, avec et sans clé IA.</li>
+  <li>Mesure du contraste, du focus clavier, de la taille de la page et de ce que chaque page télécharge ; comparaison avec la charte graphique (<i>Brand identity v3.0</i>).</li>
+</ul>
+
+<h2>5. Résultats de l'audit</h2>
+<h3>5.1 Tableau des notes</h3>
+<table>
+  <tr><th>Domaine</th><th style="width:22%">Note /10</th><th>Raison principale</th></tr>
+  <tr><td>Produit et périmètre</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Parcours principal solide, noyé sous de nombreuses fonctions annexes</td></tr>
+  <tr><td>Routes et navigation</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Fiches sujet cachées dans <code>/ressources?fiche=</code> ; destination du bouton « Retour » perdue au rechargement</td></tr>
+  <tr><td>Expérience et parcours</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>Annulation et focus bien gérés ; première visite et hiérarchie de l'accueil faibles</td></tr>
+  <tr><td>Design visuel</td><td><span class="bar-bg"><span class="bar" style="width:70px"></span></span> <span class="score">7</span></td><td>Interface verre soignée, mais plus chargée que le « calme et lisible » de la charte</td></tr>
+  <tr><td>Identité de marque</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6 → 7</span></td><td>Logo et accroche corrigés ; quelques « vous » et libellés anglais restants</td></tr>
+  <tr><td>Traduction (i18n)</td><td><span class="bar-bg"><span class="bar" style="width:30px"></span></span> <span class="score">3</span></td><td>La traduction par correspondance de texte laisse passer du français ; dates toujours en français</td></tr>
+  <tr><td>Accessibilité</td><td><span class="bar-bg"><span class="bar" style="width:70px"></span></span> <span class="score">7 → 8</span></td><td>Contraste AA, focus visible, annonces vocales ; lien d'évitement et titres de page ajoutés</td></tr>
+  <tr><td>Architecture et état</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Props transmises sur plusieurs niveaux, certaines données écrites à deux endroits, clés de stockage dispersées</td></tr>
+  <tr><td>Qualité du code</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>Code défensif et commenté, mais fichiers de plus de 1 000 lignes et noms mêlant français et anglais</td></tr>
+  <tr><td>Données et contenu</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Règle de catégorie trop littérale, sujets bruités, contenu des cours stocké en JavaScript</td></tr>
+  <tr><td>Performance</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6 → 7</span></td><td>Pages chargées à la demande ; la fiche ouvrage ne télécharge plus le contenu des cours</td></tr>
+  <tr><td>Sécurité et confidentialité</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>SVG et fichiers bien traités ; clé API dans le code envoyé au navigateur ; mention de confidentialité ajoutée</td></tr>
+  <tr><td>Tests</td><td><span class="bar-bg"><span class="bar" style="width:60px"></span></span> <span class="score">6</span></td><td>100 tests au vert ; accueil, assistant et couverture de la traduction non testés</td></tr>
+  <tr><td>Documentation et dépôt</td><td><span class="bar-bg"><span class="bar" style="width:50px"></span></span> <span class="score">5</span></td><td>Nombreux documents à la racine, avec des doublons dans <code>nv/</code></td></tr>
+</table>
+<p class="small">« a → b » indique la note avant → après les améliorations réalisées pendant cet audit.</p>
+
+<h3>5.2 Points forts</h3>
+<ul>
+  <li><b>Outillage :</b> 0 avertissement de lint, 100 / 100 tests, build rapide, routes découpées en fichiers séparés.</li>
+  <li><b>Persistance :</b> données validées à la lecture (<code>sanitizeFavoris</code>, <code>sanitizeTaches</code>) et synchronisées entre onglets.</li>
+  <li><b>Robustesse :</b> pour Open Library, message « lent » à 4 s, puis catalogue hors ligne à 8 s, puis nouvelle vérification automatique ; pour Gemini, une nouvelle tentative en cas d'erreur serveur.</li>
+  <li><b>Accessibilité :</b> contraste de 7 à 8,4 : 1 en thème sombre, contour de focus visible, annonces <code>aria-live</code>, focus replacé après une suppression, annulation possible, réglage « réduire les animations » respecté.</li>
+  <li><b>Sécurité :</b> les SVG générés par l'IA sont nettoyés et affichés uniquement via <code>&lt;img src="data:…"&gt;</code> ; aucune injection de HTML brut ; pièces jointes limitées à 50 Ko de texte.</li>
+</ul>
+
+<h3>5.3 Problèmes principaux</h3>
+<table>
+  <tr><th style="width:10%">Niveau</th><th style="width:28%">Problème</th><th>Détail et recommandation</th></tr>
+  <tr><td>Élevé</td><td>Clé API Gemini dans le code envoyé au navigateur</td><td>Vite copie toute variable <code>VITE_*</code> dans le JavaScript envoyé au navigateur. Acceptable pour une démo locale ; ne jamais déployer avec une clé. Ajouter un petit relais côté serveur.</td></tr>
+  <tr><td>Élevé</td><td>La traduction laisse passer du français</td><td>Le texte français sert de clé : les phrases construites avec des variables, les dates et les annonces pour lecteurs d'écran restent en français en EN/AR. À reconstruire avec des clés de messages, <code>Intl.PluralRules</code> et <code>Intl.DateTimeFormat</code>.</td></tr>
+  <tr><td>Moyen</td><td>Périmètre trop large</td><td>10 formats Studio, statistiques Focus, quiz éclair, radar et fiches de cours ajoutent du risque à un cœur de 6 routes. Les rendre secondaires ou les retirer.</td></tr>
+  <tr><td>Moyen</td><td>Fichiers très longs</td><td><code>helpers.js</code> 1 356 lignes, <code>Home.jsx</code> 1 055, <code>Assistant.jsx</code> 981 (20 <code>useState</code>). Découper par domaine et en hooks personnalisés.</td></tr>
+  <tr><td>Moyen</td><td>Gestion de l'état</td><td>Props transmises sur plusieurs niveaux ; <code>skillup_subject_progress</code> écrit par deux hooks indépendants ; clés de stockage dispersées dans les services. Utiliser des contextes partagés, avec un seul propriétaire par clé.</td></tr>
+  <tr><td>Moyen</td><td>Route sujet cachée</td><td>La fiche de cours est servie par <code>/ressources?fiche=</code> et garde le chemin de retour dans l'état de navigation, perdu au rechargement. Lui donner sa route <code>/sujets/:slug</code>.</td></tr>
+  <tr><td>Moyen</td><td>Qualité des données du catalogue</td><td>La règle de catégorie exige une correspondance exacte, d'où des livres célèbres classés « Général » ; des tags bruts comme <code>open_syllabus_project</code> et un même sujet en plusieurs langues s'affichent ; seul le premier auteur apparaît.</td></tr>
+  <tr><td>Moyen</td><td>Première visite</td><td>Un nouvel utilisateur voit quatre compteurs à zéro, une carte vide et trois boutons d'action concurrents. Les remplacer par une carte « Pour commencer ».</td></tr>
+  <tr><td>Faible</td><td>Bruit visuel</td><td>Six couches d'arrière-plan animées, alors que la charte promet une interface calme et lisible. Garder une seule couche d'ambiance.</td></tr>
+  <tr><td>Faible</td><td>Organisation du dépôt</td><td>8 longs documents à la racine, dupliqués dans <code>nv/</code>, plus un TP d'un autre module. Les déplacer dans <code>docs/</code> et écrire un <code>README.md</code>.</td></tr>
+</table>
+
+<h2 class="pb">6. Améliorations réalisées pendant l'audit</h2>
+<p>Toutes les modifications passent <code>npm run check</code> (lint sans avertissement, <b>100 / 100 tests</b>, build réussi) et ont été vérifiées dans le navigateur.</p>
+<table>
+  <tr><th style="width:4%">N°</th><th style="width:30%">Modification</th><th>Effet</th></tr>
+  <tr><td>1</td><td>Logo visible en thème clair</td><td>Les barres blanches du logo disparaissaient sur fond blanc. Un carré foncé (<code>--logo-tile</code>) apparaît désormais derrière elles en thème clair, comme dans la charte.</td></tr>
+  <tr><td>2</td><td>Assistant sans clé API</td><td>La page détecte l'absence de clé dès l'ouverture, affiche un message destiné aux étudiants, désactive l'envoi et n'enregistre plus de conversation en échec. L'indication de configuration n'apparaît que dans la console de développement.</td></tr>
+  <tr><td>3</td><td>Tutoiement cohérent, sans jargon</td><td>Les messages d'erreur, états vides et notes utilisent « tu » ; « localStorage », <code>.env.local</code> et <code>npm run dev</code> n'apparaissent plus dans l'interface. Dictionnaires EN/AR mis à jour.</td></tr>
+  <tr><td>4</td><td>Accord correct dans la barre de progression</td><td>« 0 / 1 tâche terminée » au lieu de « 1 tâches ». La ligne se traduit désormais aussi en anglais et en arabe.</td></tr>
+  <tr><td>5</td><td>Pas d'échéance passée pour une nouvelle tâche</td><td>Le calendrier commence à la date du jour, et une date passée affiche une erreur au lieu de créer une tâche déjà « En retard ».</td></tr>
+  <tr><td>6</td><td>Corrections des tests</td><td>Un test qui ne passait que par hasard (statut de tâche non défini) est corrigé ; les tests ne dépendent plus de la date du jour ; un nouveau test couvre la règle des dates passées.</td></tr>
+  <tr><td>7</td><td>Fiche ouvrage plus rapide</td><td>La fiche ouvrage importait une fonction en passant par le module des cours, ce qui téléchargeait ≈ 85 Ko (compressés) de contenu sur chaque fiche. Elle importe désormais directement le module léger.</td></tr>
+  <tr><td>8</td><td>Titres de page</td><td>L'onglet du navigateur affiche « Mes favoris · SkillUp », « Accueil · SkillUp »… (traduits), ce qui aide l'historique, les marque-pages et les lecteurs d'écran.</td></tr>
+  <tr><td>9</td><td>Lien d'évitement</td><td>« Aller au contenu » apparaît au premier appui sur Tab et permet de passer directement au contenu, sans parcourir la navigation.</td></tr>
+  <tr><td>10</td><td>Marque et confidentialité</td><td>L'accueil s'ouvre sur l'accroche de la charte « Apprends, étape par étape. » et « Apprendre · Organiser · Progresser ». L'assistant précise que les questions et fichiers joints sont envoyés à Google Gemini.</td></tr>
+</table>
+
+<h2>7. Feuille de route</h2>
+<h3>À reconstruire</h3>
+<ul>
+  <li><b>Traduction</b> (1 à 2 jours) : clés de messages et <code>t(id, params)</code> avec les pluriels et les dates <code>Intl</code>. Conserver les traductions existantes. Ajouter un test qui échoue si du français apparaît sur les pages EN/AR.</li>
+  <li><b>Page d'accueil</b> : la recentrer sur « que dois-je réviser maintenant ? » et déplacer les statistiques, le radar et le carrousel ailleurs.</li>
+</ul>
+<h3>À affiner</h3>
+<ul>
+  <li>Donner aux fiches sujet leur propre route (<code>/sujets/:slug</code>) et garder le chemin de retour dans l'URL.</li>
+  <li>Découper <code>Assistant.jsx</code> en hooks et <code>helpers.js</code> par domaine ; ajouter des contextes partagés pour les favoris et les tâches.</li>
+  <li>Données du catalogue : correspondance de catégorie plus souple, nettoyage des tags, tous les auteurs.</li>
+  <li>Passer le contenu des cours de JavaScript à du JSON chargé à la demande ; n'embarquer que les parties de Bootstrap utilisées.</li>
+  <li>Garder une seule couche d'arrière-plan animée.</li>
+</ul>
+<h3>À ajouter ou retirer</h3>
+<ul>
+  <li>Avant tout déploiement public : un relais Gemini côté serveur et un bouton « Effacer mes données ».</li>
+  <li>Une carte « Pour commencer » à la première visite ; le bouton Focus devrait ouvrir le minuteur, pas le lancer.</li>
+  <li>Garder 3 formats Studio (résumé, quiz, flashcards) et rendre les autres secondaires ou les retirer.</li>
+  <li>Déplacer les documents dans <code>docs/</code> et écrire un <code>README.md</code> avec des captures d'écran.</li>
+</ul>
+
+<h2>8. Conclusion</h2>
+<p>SkillUp démontre de solides bases React : formulaires contrôlés, hooks personnalisés, découpage du code, limites d'erreur, persistance validée et accessibilité soignée. Le parcours d'étude principal (rechercher → enregistrer → planifier → terminer) fonctionne bien. Les meilleurs investissements à venir relèvent de la <b>concentration</b> plutôt que de nouvelles fonctions : reconstruire la traduction, simplifier l'accueil et sécuriser l'intégration de l'IA avant tout déploiement.</p>
+<p class="small">Constats détaillés avec références aux fichiers et aux lignes : <code>AUDIT_CRITIQUE_2026-12-05.md</code> et <code>AUDIT_CRITIQUE_V2_2026-12-05.md</code> à la racine du dépôt (en anglais).</p>
+
+</body>
+</html>

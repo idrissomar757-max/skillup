@@ -44,6 +44,13 @@ const NOISY_SUBJECT_PATTERNS = [
   /\bfiction\b/i,
   /\bjuvenile\b/i,
   /\bbibliograph/i,
+  // Balises techniques d'Open Library (ex. open_syllabus_project, nyt:...)
+  /[_:]/,
+  // Sujets hors alphabet latin (cyrillique, arabe, CJK…) : pas de fiche de cours possible
+  /[^ -ɏ‘’–—]/,
+  // Genres de critique littéraire, sans rapport avec un cours
+  /\bcriticism\b|\binterpretation\b|\bhistory\s+and\s+criticism\b/i,
+  /\bstudy\s+and\s+teaching\b|\bexaminations?\b|\bproblems,\s+exercises\b/i,
 ]
 
 const GLOBAL_FALLBACK_SUBJECTS = [

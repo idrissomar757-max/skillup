@@ -196,13 +196,13 @@ export function classifyOpenLibraryError(err) {
 export function getOpenLibraryErrorMessage(err, context = 'catalog') {
   const category = classifyOpenLibraryError(err)
   if (category === 'timeout') {
-    return 'La requête vers Open Library a expiré. Réessayez dans un instant.'
+    return 'La requête vers Open Library a expiré. Réessaie dans un instant.'
   }
   if (category === 'rate_limit') {
-    return 'Open Library reçoit trop de requêtes pour le moment. Réessayez dans quelques secondes.'
+    return 'Open Library reçoit trop de requêtes pour le moment. Réessaie dans quelques secondes.'
   }
   if (category === 'server') {
-    return 'Le service Open Library rencontre une erreur temporaire. Réessayez plus tard.'
+    return 'Le service Open Library rencontre une erreur temporaire. Réessaie plus tard.'
   }
   if (category === 'client') {
     if (context === 'subject') {
@@ -211,7 +211,7 @@ export function getOpenLibraryErrorMessage(err, context = 'catalog') {
     if (context === 'detail') {
       return "Open Library n'a pas pu fournir cette ressource."
     }
-    return "Open Library n'a pas pu traiter cette recherche. Modifiez les mots-clés."
+    return "Open Library n'a pas pu traiter cette recherche. Modifie les mots-clés."
   }
   if (context === 'subject') {
     return 'Impossible de charger les ouvrages associés pour ce sujet.'
@@ -219,7 +219,7 @@ export function getOpenLibraryErrorMessage(err, context = 'catalog') {
   if (context === 'detail') {
     return 'Impossible de charger les détails de cette ressource.'
   }
-  return 'Impossible de charger les ressources. Vérifiez votre connexion.'
+  return 'Impossible de charger les ressources. Vérifie ta connexion.'
 }
 
 // Titre de la carte d'erreur, cohérent avec le message de getOpenLibraryErrorMessage

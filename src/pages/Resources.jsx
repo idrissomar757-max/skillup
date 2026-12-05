@@ -441,7 +441,7 @@ function ResourcesCatalog({
       <EmptyState
         icon="bi-search"
         title="Aucun livre trouvé"
-        message="Aucune ressource ne correspond à votre recherche."
+        message="Aucune ressource ne correspond à ta recherche."
       >
         {hasActiveFilters && (
           <button type="button" className="btn-glass" onClick={handleResetAll}>

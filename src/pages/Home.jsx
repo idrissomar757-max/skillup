@@ -405,10 +405,14 @@ function Home({
           {/* Colonne gauche éditoriale */}
           <div className="col-12 col-lg-7">
             <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+              {/* Signature de la charte (Brand identity v3.0) */}
+              <span className="eyebrow text-accent">Apprendre · Organiser · Progresser</span>
+              <span className="eyebrow" aria-hidden="true">·</span>
               <span className="eyebrow">{todayLabel}</span>
             </div>
 
-            <h1 className="page-title mb-2">Ton tableau de bord</h1>
+            {/* Accroche de la charte, reprise telle quelle comme titre de l'accueil */}
+            <h1 className="page-title mb-2">Apprends, étape par étape.</h1>
             <p className="page-subtitle mb-3" style={{ maxWidth: '580px' }}>
               SkillUp t&apos;aide à trouver des ouvrages, à garder tes favoris, à planifier tes
               révisions et à poser tes questions à un assistant IA.

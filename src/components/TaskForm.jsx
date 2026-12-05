@@ -1,7 +1,15 @@
 import { withLocalization } from '../i18n/withLocalization.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { TASK_DESCRIPTION_MAX, TASK_STATUS, TASK_TITLE_MAX } from '../utils/constants.js'
-import { isValidIsoDate } from '../utils/helpers.js'
+import { getDaysUntil, isValidIsoDate } from '../utils/helpers.js'
+
+// Date du jour au format AAAA-MM-JJ (heure locale) : borne minimale du champ Échéance
+function getTodayIso() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
 
 // Formulaire contrôlé d'ajout d'une tâche de révision (Module 3, charte section 9.4)
 // Props : onAddTask (callback recevant la nouvelle tâche créée),
@@ -49,6 +57,9 @@ function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
       newErrors.dueDate = "L'échéance est obligatoire."
     } else if (!isValidIsoDate(dueDate)) {
       newErrors.dueDate = 'Utilise une date valide (année sur 4 chiffres).'
+    } else if (getDaysUntil(dueDate) < 0) {
+      // Une révision se planifie : une échéance déjà passée créerait une tâche « En retard » d'office
+      newErrors.dueDate = "L'échéance ne peut pas être dans le passé."
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -147,7 +158,7 @@ function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
               ref={dueDateInputRef}
               id="task-due-date"
               type="date"
-              min="1000-01-01"
+              min={getTodayIso()}
               max="9999-12-31"
               className={`form-control skillup-input skillup-date-input tabular-nums ${errors.dueDate ? 'is-invalid' : ''}`}
               value={dueDate}
@@ -190,7 +201,7 @@ function TaskForm({ onAddTask, initialTitle = '', initialDescription = '' }) {
         </button>
 
         <p className="text-subtle-skillup mt-3 mb-0">
-          Les champs * sont obligatoires. Les tâches sont enregistrées dans le localStorage.
+          Les champs * sont obligatoires. Tes tâches sont enregistrées sur cet appareil.
         </p>
       </form>
     </div>
